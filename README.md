@@ -4,6 +4,8 @@ Aplicación web instalable (PWA) para vendedores de zapatillas: convierte tallas
 
 > No es una tienda, un carrito ni un inventario. No consulta stock ni precios.
 
+**App en producción:** https://size-finder-retail.vercel.app — ábrela en el celular e instálala (ver [Instalar en el teléfono](#instalar-en-el-teléfono)). Cada `git push` a `main` la vuelve a desplegar en Vercel.
+
 ## Funciones
 
 - **Convertir:** marca → categoría → sistema (US / EUR / CM / UK) → tocar la talla → resultado inmediato (sin botón «calcular»). También acepta texto: `11.5`, `11,5`, `42 2/3`, `12C`, `3.5Y`, `EU 44`, `29,5 cm`, `JP 295`.
@@ -134,9 +136,11 @@ npx vercel --prod
 
 ## Instalar en el teléfono
 
-**iPhone / iPad (Safari):** abre la URL de Vercel en Safari → botón **Compartir** → **Agregar a pantalla de inicio** → **Agregar**.
+Enlace: **https://size-finder-retail.vercel.app**
 
-**Android (Chrome):** abre la URL en Chrome → acepta el aviso **Instalar app**, o menú **⋮** → **Instalar app** / **Agregar a la pantalla principal**.
+**iPhone / iPad (Safari):** abre el enlace en Safari → botón **Compartir** → **Agregar a pantalla de inicio** → **Agregar**.
+
+**Android (Chrome):** abre el enlace en Chrome → acepta el aviso **Instalar app**, o menú **⋮** → **Instalar app** / **Agregar a la pantalla principal**.
 
 La pantalla **Ajustes → Instalar en el teléfono** muestra estas instrucciones según el dispositivo (y el botón «Instalar app» cuando el navegador lo ofrece).
 
