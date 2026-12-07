@@ -21,6 +21,9 @@ import { formatNumber } from '../lib/parse';
 import { useAppState } from '../state/AppState';
 import { Callout, copyToClipboard, cx, ExternalA, Pill, Sheet, StatusBadge } from './ui';
 
+const RANGE_ESTIMATED_HELP =
+  'Esta tabla no publica EUR: el rango de la tienda se comprueba con el EUR que la marca publica para la misma talla US en su otra tabla oficial.';
+
 interface Cell {
   key: string;
   label: string;
@@ -132,13 +135,14 @@ export function RecordCard({
   ranges: StoreRanges;
   onCompare?: () => void;
 }) {
-  const { toast } = useAppState();
+  const { toast, records } = useAppState();
   const r = group.primary;
   const [copied, setCopied] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
   const cells = bigCells(r, system, usGender);
   const facts = secondaryFacts(r, system);
-  const range = rangeStatus(r, ranges);
+  const range = rangeStatus(r, ranges, records);
+  const rangeEstimated = !r.eur && range !== 'unknown';
   const rText = rangeText(r.category, ranges);
   const conflictNote = r.status === 'conflict' ? r.notes[0] : null;
 
@@ -199,7 +203,12 @@ export function RecordCard({
         )}
 
         <div className="flex flex-wrap gap-1.5">
-          {range === 'out' && <Pill tone="warn">Fuera del rango habitual de la tienda{rText ? ` (${rText})` : ''}</Pill>}
+          {range === 'out' && (
+            <Pill tone="warn" title={rangeEstimated ? RANGE_ESTIMATED_HELP : undefined}>
+              Fuera del rango habitual de la tienda{rText ? ` (${rText})` : ''}
+              {rangeEstimated ? ' · según tabla internacional' : ''}
+            </Pill>
+          )}
           {range === 'unknown' && (
             <Pill tone="muted" title="La fuente no publica EUR para esta talla">
               Rango no comprobable (sin EUR publicado)

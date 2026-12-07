@@ -3,7 +3,7 @@ import { BUNDLED_CATALOG, buildRecords } from '../data/catalog';
 import { DEFAULT_RANGES } from '../data/categories';
 import { compareBrands } from '../lib/compare';
 import { copyText, cmDisplay, usPrimary, usSecondary } from '../lib/display';
-import { findExact } from '../lib/convert';
+import { filterRecords, findExact, gridOptions, rangeStatus } from '../lib/convert';
 import { eligibleRecords, nextQuestion, questionFor, questionFromKey, recordMistake, clearMistake, seededRng, EMPTY_QUIZ_STORE, QUIZ_MODES } from '../lib/quiz';
 import { extractCodeCandidates } from '../services/ocr';
 import { searchTargets } from '../pages/CodePage';
@@ -152,5 +152,50 @@ describe('Actualización del catálogo', () => {
     expect(isValidCatalog(BUNDLED_CATALOG)).toBe(true);
     expect(isValidCatalog({ version: 'x' })).toBe(false);
     expect(isValidCatalog(null)).toBe(false);
+  });
+});
+
+describe('Rango de la tienda en tablas sin EUR (PUMA Chile)', () => {
+  const inRange = (brand: string, category: 'hombres' | 'mujeres') =>
+    gridOptions(filterRecords(records, { brand, category }), { system: 'US' }, DEFAULT_RANGES)
+      .filter((o) => !o.outOfRange)
+      .map((o) => o.label);
+
+  it('PUMA Hombres muestra solo hasta EUR 46: US 7.5 a 12 (sin 12.5 ni 13)', () => {
+    expect(inRange('puma', 'hombres')).toEqual(['7.5', '8', '8.5', '9', '9.5', '10', '10.5', '11', '11.5', '12']);
+  });
+
+  it('Nike Hombres no cambia: US 7 a 12', () => {
+    expect(inRange('nike', 'hombres')).toEqual(['7', '7.5', '8', '8.5', '9', '9.5', '10', '10.5', '11', '11.5', '12']);
+  });
+
+  it('PUMA Mujeres usa el rango EUR 40–45 también para la tabla Chile', () => {
+    expect(inRange('puma', 'mujeres')).toEqual(['9', '9.5', '10', '10.5', '11']);
+  });
+
+  it('la fila Chile se filtra con el EUR internacional de la misma talla US, sin inventarle EUR', () => {
+    const cl = (us: string) => records.find((r) => r.tableId === 'puma-cl-men' && r.us?.label === us)!;
+    expect(rangeStatus(cl('13'), DEFAULT_RANGES, records)).toBe('out');
+    expect(rangeStatus(cl('12.5'), DEFAULT_RANGES, records)).toBe('out');
+    expect(rangeStatus(cl('12'), DEFAULT_RANGES, records)).toBe('in');
+    expect(rangeStatus(cl('9'), DEFAULT_RANGES, records)).toBe('in');
+    expect(rangeStatus(cl('7'), DEFAULT_RANGES, records)).toBe('out');
+    expect(cl('13').eur).toBeNull();
+    // Sin conjunto de referencia sigue siendo «no comprobable».
+    expect(rangeStatus(cl('13'), DEFAULT_RANGES)).toBe('unknown');
+  });
+
+  it('si ninguna tabla de la marca permite decidir, queda «no comprobable»', () => {
+    const r = records.find((x) => x.tableId === 'puma-cl-junior' && x.us?.label === '7.5')!;
+    expect(rangeStatus(r, DEFAULT_RANGES, records)).toBe('unknown');
+  });
+
+  it('respeta los rangos editados por la tienda', () => {
+    const custom = { ...DEFAULT_RANGES, hombres: { min: 40, max: 47 } };
+    const labels = gridOptions(filterRecords(records, { brand: 'puma', category: 'hombres' }), { system: 'US' }, custom)
+      .filter((o) => !o.outOfRange)
+      .map((o) => o.label);
+    expect(labels).toContain('13');
+    expect(labels).not.toContain('14');
   });
 });

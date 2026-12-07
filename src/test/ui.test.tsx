@@ -66,6 +66,14 @@ describe('Conversor (flujo principal)', () => {
     expect(screen.getByRole('radio', { name: /ADIDAS/ })).toHaveAttribute('aria-checked', 'true');
   });
 
+  it('PUMA Hombres no muestra US 12.5 ni 13 (rango hasta EUR 46)', () => {
+    renderApp();
+    fireEvent.click(screen.getByRole('radio', { name: /PUMA/ }));
+    expect(screen.getByRole('button', { name: '12' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '12.5' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '13' })).toBeNull();
+  });
+
   it('las tallas fuera del rango se pueden mostrar sin borrarlas', () => {
     renderApp();
     expect(screen.queryByRole('button', { name: '14' })).toBeNull();

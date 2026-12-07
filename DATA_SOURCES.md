@@ -13,7 +13,7 @@ Archivos: `src/data/tables/*.json` (datos tal como se publican) y `src/data/meta
 6. **Fracciones y sufijos tal como se publican.** adidas 1/3 y 2/3; sufijos C, Y, K (`k` de adidas); TD/PS/GS como alias de segmento Nike.
 7. **Sin dato → «No verificado».** Si la fuente no publica un valor, se muestra «No verificado»; no se completa con otra tabla.
 8. **Los conflictos se muestran.** Las filas inconsistentes se marcan con estado `conflict` y su nota; no se corrigen ni se ocultan.
-9. **Rangos de tienda no borran datos.** Las equivalencias fuera del rango configurado se muestran marcadas como «fuera del rango habitual».
+9. **Rangos de tienda no borran datos.** Las equivalencias fuera del rango configurado se muestran marcadas como «fuera del rango habitual». En tablas sin EUR (PUMA Chile) el rango se comprueba con el EUR oficial de la misma talla US en la otra tabla de la marca (ver PUMA).
 
 Estados de validación (`status`): `verified` (publicado), `verified-note` (publicado con observaciones), `parent-brand` (tabla de la marca matriz), `conflict` (la fuente es inconsistente en esa fila), `unverified` (sin fuente).
 
@@ -84,6 +84,7 @@ No se encontró una tabla de calzado Jordan separada en nike.com. Jordan Brand e
 | `puma-cl-baby` | Chile | Bebés | idem | CHL, US, CMS |
 
 - La tabla chilena **no publica EUR**; publica la escala **CHL**. Ej.: US 9 = CHL 40.5 (Chile) vs US 9 = EUR 42 (internacional).
+- **Rango de la tienda en filas sin EUR:** como el rango se define en EUR, para las filas de PUMA Chile la app usa el EUR que PUMA publica para la **misma talla US** en la tabla internacional de la misma categoría. Ej.: en Hombres (EUR 40–46) se muestran US 7.5 a 12; US 12.5 (EUR 46.5) y 13 (EUR 47) quedan «fuera del rango», también en la tabla Chile. Esto solo decide qué tallas se muestran: el EUR de la fila chilena sigue como «No verificado». Si ninguna tabla permite decidirlo, la talla se muestra como «rango no comprobable».
 - «CMS» (Chile): la página indica medir el pie talón-punta, pero la guía internacional define los mismos valores como «JPN/CM» (talla japonesa). Se guardan como CM nominal con estado `verified-note` y esta aclaración.
 
 ### New Balance — región US (newbalance.com)

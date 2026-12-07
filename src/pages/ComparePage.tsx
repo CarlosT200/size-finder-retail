@@ -20,7 +20,7 @@ const SUFFIXES: KidsSuffix[] = ['C', 'Y', 'K', 'TD', 'PS', 'GS'];
 const BRAND_IDS = SIZE_BRANDS.map((b) => b.id);
 
 function ExactLine({ group, system, usGender }: { group: RecordGroup; system: SizeSystem; usGender?: UsGender }) {
-  const { prefs } = useAppState();
+  const { prefs, records } = useAppState();
   const [open, setOpen] = useState(false);
   const r = group.primary;
   const cm = cmDisplay(r);
@@ -31,7 +31,7 @@ function ExactLine({ group, system, usGender }: { group: RecordGroup; system: Si
     { k: 'CM', label: cm.kind === 'foot' ? 'Pie cm' : 'CM', value: cm.value, hl: system === 'CM' || system === 'FOOT' },
   ];
   if (system === 'UK') items.push({ k: 'UK', label: 'UK', value: labelText(r.uk), hl: true });
-  const range = rangeStatus(r, prefs.ranges);
+  const range = rangeStatus(r, prefs.ranges, records);
   return (
     <div className="space-y-1.5">
       <div className="flex items-stretch gap-1.5">

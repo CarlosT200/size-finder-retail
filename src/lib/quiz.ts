@@ -133,7 +133,7 @@ export function eligibleRecords(records: SizeRecord[], f: QuizFilter): SizeRecor
       (f.brands.length === 0 || f.brands.includes(r.brand)) &&
       (f.categories.length === 0 || f.categories.includes(r.category)) &&
       r.status !== 'conflict' &&
-      (!f.onlyInRange || rangeStatus(r, f.ranges) === 'in'),
+      (!f.onlyInRange || rangeStatus(r, f.ranges, records) === 'in'),
   );
 }
 

@@ -175,14 +175,75 @@ export function groupEquivalent(records: SizeRecord[]): RecordGroup[] {
 
 export type RangeStatus = 'in' | 'out' | 'unknown';
 
-/** ¿El registro está dentro del rango de trabajo configurado (EUR) para su categoría? */
-export function rangeStatus(r: SizeRecord, ranges: StoreRanges): RangeStatus {
+type RangeDef = StoreRanges[CategoryId];
+
+function eurPosition(eur: number, range: RangeDef): 'low' | 'in' | 'high' {
+  if (range.min != null && eur < range.min - SIZE_EPS) return 'low';
+  if (range.max != null && eur > range.max + SIZE_EPS) return 'high';
+  return 'in';
+}
+
+/** Límites del rango de la tienda expresados en tallas US, según las filas de la marca que sí publican EUR. */
+interface UsBounds {
+  /** Mayor talla US (clave de orden) cuyo EUR queda bajo el mínimo. */
+  lowerOut: number | null;
+  /** Menor talla US cuyo EUR queda sobre el máximo. */
+  upperOut: number | null;
+  minIn: number | null;
+  maxIn: number | null;
+}
+
+const boundsCache = new WeakMap<SizeRecord[], Map<string, UsBounds>>();
+
+function usOrder(r: SizeRecord): number | null {
+  return r.us ? orderKey('US', r.us.value, r.us.suffix ?? null, r.category) : null;
+}
+
+function usBounds(pool: SizeRecord[], brand: BrandId, category: CategoryId, range: RangeDef): UsBounds {
+  let byKey = boundsCache.get(pool);
+  if (!byKey) {
+    byKey = new Map();
+    boundsCache.set(pool, byKey);
+  }
+  const key = `${brand}|${category}|${range.min}|${range.max}`;
+  const cached = byKey.get(key);
+  if (cached) return cached;
+  const b: UsBounds = { lowerOut: null, upperOut: null, minIn: null, maxIn: null };
+  for (const x of pool) {
+    if (x.brand !== brand || x.category !== category || !x.eur) continue;
+    const k = usOrder(x);
+    if (k == null) continue;
+    const pos = eurPosition(x.eur.value, range);
+    if (pos === 'low') b.lowerOut = b.lowerOut == null ? k : Math.max(b.lowerOut, k);
+    else if (pos === 'high') b.upperOut = b.upperOut == null ? k : Math.min(b.upperOut, k);
+    else {
+      b.minIn = b.minIn == null ? k : Math.min(b.minIn, k);
+      b.maxIn = b.maxIn == null ? k : Math.max(b.maxIn, k);
+    }
+  }
+  byKey.set(key, b);
+  return b;
+}
+
+/**
+ * ¿El registro está dentro del rango de trabajo configurado (EUR) para su categoría?
+ *
+ * Si la fila no publica EUR (p. ej. PUMA Chile, que publica la escala CHL) y se entrega `pool`,
+ * el rango se decide con el EUR que la misma marca publica para esa talla US en otra tabla oficial
+ * de la categoría (p. ej. PUMA internacional). Solo afecta a qué tallas se muestran: nunca se
+ * presenta ese EUR como equivalencia de la fila. Sin datos suficientes el resultado es 'unknown'.
+ */
+export function rangeStatus(r: SizeRecord, ranges: StoreRanges, pool?: SizeRecord[]): RangeStatus {
   const range = ranges[r.category];
   if (!range || (range.min == null && range.max == null)) return 'in';
-  if (!r.eur) return 'unknown';
-  if (range.min != null && r.eur.value < range.min - SIZE_EPS) return 'out';
-  if (range.max != null && r.eur.value > range.max + SIZE_EPS) return 'out';
-  return 'in';
+  if (r.eur) return eurPosition(r.eur.value, range) === 'in' ? 'in' : 'out';
+  const k = usOrder(r);
+  if (!pool || k == null) return 'unknown';
+  const b = usBounds(pool, r.brand, r.category, range);
+  if (b.upperOut != null && k >= b.upperOut - SIZE_EPS) return 'out';
+  if (b.lowerOut != null && k <= b.lowerOut + SIZE_EPS) return 'out';
+  if (b.minIn != null && b.maxIn != null && k >= b.minIn - SIZE_EPS && k <= b.maxIn + SIZE_EPS) return 'in';
+  return 'unknown';
 }
 
 export interface GridOption {
@@ -203,7 +264,7 @@ export function gridOptions(records: SizeRecord[], opts: ConvertOptions, ranges:
     if (!v) continue;
     const suffix = v.suffix ?? null;
     const key = `${Math.round(v.value * 1000)}|${suffix ?? ''}`;
-    const inRange = rangeStatus(r, ranges) !== 'out';
+    const inRange = rangeStatus(r, ranges, records) !== 'out';
     const existing = map.get(key);
     if (existing) {
       if (inRange) existing.outOfRange = false;

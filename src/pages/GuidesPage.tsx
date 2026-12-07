@@ -72,7 +72,7 @@ function rowMatches(r: SizeRecord, q: ParsedInput): boolean {
 }
 
 function TableCard({ rows, categories, query, onlyMatches }: { rows: SizeRecord[]; categories: CategoryId[]; query: ParsedInput | null; onlyMatches: boolean }) {
-  const { prefs } = useAppState();
+  const { prefs, records } = useAppState();
   const first = rows[0];
   const category = categories[0];
   const cols = useMemo(() => columnsFor(rows, category), [rows, category]);
@@ -136,7 +136,7 @@ function TableCard({ rows, categories, query, onlyMatches }: { rows: SizeRecord[
           <tbody>
             {shown.map((r) => {
               const match = query ? rowMatches(r, query) : false;
-              const out = rangeStatus(r, prefs.ranges) === 'out';
+              const out = rangeStatus(r, prefs.ranges, records) === 'out';
               const conflict = r.status === 'conflict';
               return (
                 <tr
