@@ -5,7 +5,7 @@ import { useAppState } from './state/AppState';
 import ConverterPage from './pages/ConverterPage';
 
 // Las pantallas secundarias se cargan bajo demanda (todas quedan precargadas por el service worker).
-const ComparePage = lazy(() => import('./pages/ComparePage'));
+const UniversalSearchPage = lazy(() => import('./pages/UniversalSearchPage'));
 const GuidesPage = lazy(() => import('./pages/GuidesPage'));
 const CodePage = lazy(() => import('./pages/CodePage'));
 const LearnPage = lazy(() => import('./pages/LearnPage'));
@@ -27,7 +27,9 @@ export default function App() {
       <main className="mx-auto max-w-2xl px-4 pb-32">
         <Suspense fallback={<div className="py-16 text-center text-sm text-zinc-500">Cargando…</div>}>
           {route.id === 'convertir' && <ConverterPage navigate={navigate} />}
-          {route.id === 'comparar' && <ComparePage params={route.params} />}
+          {(route.id === 'buscar' || route.id === 'comparar') && (
+            <UniversalSearchPage key={route.params.toString()} params={route.params} />
+          )}
           {route.id === 'guias' && <GuidesPage params={route.params} />}
           {route.id === 'codigo' && <CodePage />}
           {route.id === 'aprender' && <LearnPage />}

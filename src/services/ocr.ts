@@ -51,3 +51,40 @@ export function extractCodeCandidates(text: string): CodeCandidate[] {
   }
   return out.slice(0, 12);
 }
+
+export interface SizeCandidate {
+  system: 'US' | 'UK' | 'EUR' | 'CM';
+  value: number;
+  /** Texto para mostrar (p. ej. «CM etiqueta 27»). */
+  label: string;
+}
+
+/**
+ * Extrae tallas impresas en una etiqueta/caja (US, UK, EUR, CM/JP).
+ * El CM o JP de una etiqueta es siempre «CM etiqueta» (talla nominal impresa), nunca largo del pie.
+ * Solo devuelve lo que aparece en el texto; el vendedor confirma antes de buscar.
+ */
+export function extractSizeCandidates(text: string): SizeCandidate[] {
+  const t = text.toUpperCase().replace(/,/g, '.');
+  const out: SizeCandidate[] = [];
+  const seen = new Set<string>();
+  const add = (system: SizeCandidate['system'], value: number, label: string) => {
+    const key = `${system}|${value}`;
+    if (!Number.isFinite(value) || seen.has(key)) return;
+    seen.add(key);
+    out.push({ system, value, label });
+  };
+  for (const m of t.matchAll(/\bUS\s*(?:M|W|MEN|WOMEN)?\s*(\d{1,2}(?:\.5)?)\b/g)) add('US', Number(m[1]), `US ${m[1]}`);
+  for (const m of t.matchAll(/\bUK\s*(\d{1,2}(?:\.5)?)\b/g)) add('UK', Number(m[1]), `UK ${m[1]}`);
+  for (const m of t.matchAll(/\b(?:EUR|EU|FR)\s*(\d{2}(?:\.5)?)(\s*[12]\/3)?/g)) {
+    const frac = m[2]?.trim();
+    const value = Number(m[1]) + (frac === '1/3' ? 1 / 3 : frac === '2/3' ? 2 / 3 : 0);
+    add('EUR', value, `EUR ${m[1]}${frac ? ` ${frac}` : ''}`);
+  }
+  for (const m of t.matchAll(/\b(CM|JP|JPN|MONDO)\s*(\d{2,3}(?:\.5)?)\b/g)) {
+    const raw = Number(m[2]);
+    const cm = raw >= 100 ? raw / 10 : raw; // JP 270 = 27 cm (talla nominal)
+    if (cm >= 8 && cm <= 36) add('CM', cm, `CM etiqueta ${cm}`);
+  }
+  return out.slice(0, 8);
+}

@@ -1,5 +1,5 @@
 import type { CategoryId, SizeLabel, SizeRecord, SizeSystem, StoreRanges, UsGender, ValidationStatus } from '../types/size';
-import { BRAND_BY_ID } from '../data/brands';
+import { BRAND_BY_ID, brandName } from '../data/brands';
 import { CATEGORY_BY_ID } from '../data/categories';
 import { displayLabel } from './convert';
 import { formatNumber } from './parse';
@@ -9,17 +9,29 @@ export const NOT_VERIFIED = 'No verificado';
 export const SYSTEM_LABEL: Record<SizeSystem, string> = {
   US: 'US',
   EUR: 'EUR',
-  CM: 'CM',
-  FOOT: 'Largo pie',
+  CM: 'CM etiqueta',
+  FOOT: 'CM pie',
   UK: 'UK',
+  CHL: 'CHL',
+};
+
+/** Rótulos cortos para tarjetas compactas. */
+export const SYSTEM_SHORT: Record<SizeSystem, string> = {
+  US: 'US',
+  EUR: 'EUR',
+  CM: 'CM etiq.',
+  FOOT: 'CM pie',
+  UK: 'UK',
+  CHL: 'CHL',
 };
 
 export const SYSTEM_HELP: Record<SizeSystem, string> = {
   US: 'Talla estadounidense publicada por la marca.',
   EUR: 'Talla europea publicada por la marca (no es la escala chilena CHL).',
-  CM: 'CM de etiqueta: talla nominal impresa en la caja/etiqueta (CM/JP). No es necesariamente el largo del pie.',
-  FOOT: 'Largo del pie en cm según la tabla de la marca (medida del pie, no talla de etiqueta).',
+  CM: 'CM etiqueta: la talla en cm impresa en la caja o etiqueta (CM/JP). No es el largo del pie.',
+  FOOT: 'CM pie: largo del pie en cm según la tabla de la marca. No es la talla impresa en la etiqueta.',
   UK: 'Talla británica publicada por la marca.',
+  CHL: 'CHL: escala chilena publicada por PUMA Chile. No es EUR.',
 };
 
 export interface StatusInfo {
@@ -54,22 +66,26 @@ export function brandTitle(brand: string, category: CategoryId): string {
   return `${b} — ${c}`;
 }
 
-export interface CmDisplay {
-  value: string;
-  /** 'label' = CM de etiqueta; 'foot' = largo del pie (la marca no publica CM de etiqueta). */
-  kind: 'label' | 'foot' | null;
-  caption: string;
+/** CM etiqueta (talla nominal impresa). Nunca se completa con el largo del pie. */
+export function cmLabelText(r: SizeRecord): string {
+  return r.cmLabel != null ? formatNumber(r.cmLabel) : NOT_VERIFIED;
 }
 
-/** CM a mostrar en grande: CM de etiqueta si existe; si no, el largo del pie (rotulado como tal). */
-export function cmDisplay(r: SizeRecord): CmDisplay {
-  if (r.cmLabel != null) {
-    return { value: formatNumber(r.cmLabel), kind: 'label', caption: r.jpMm != null ? `Etiqueta · JP ${r.jpMm}` : 'Etiqueta CM/JP' };
-  }
-  if (r.footLengthCm != null) {
-    return { value: formatNumber(r.footLengthCm), kind: 'foot', caption: 'Largo del pie (no es CM de etiqueta)' };
-  }
-  return { value: NOT_VERIFIED, kind: null, caption: 'La fuente no publica CM' };
+/** CM pie (largo del pie de la tabla oficial). Nunca se completa con el CM de etiqueta. */
+export function footText(r: SizeRecord): string {
+  return r.footLengthCm != null ? formatNumber(r.footLengthCm) : NOT_VERIFIED;
+}
+
+/** Leyenda bajo el CM etiqueta. */
+export function cmLabelCaption(r: SizeRecord): string {
+  if (r.cmLabel == null) return `${brandName(r.brand)} no lo publica en esta tabla`;
+  return r.jpMm != null ? `Impreso en etiqueta · JP ${r.jpMm}` : 'Impreso en caja/etiqueta';
+}
+
+/** Leyenda bajo el CM pie. */
+export function footCaption(r: SizeRecord): string {
+  if (r.footLengthCm == null) return `${brandName(r.brand)} no lo publica en esta tabla`;
+  return 'Largo del pie (tabla oficial)';
 }
 
 export interface UsLine {
@@ -100,17 +116,25 @@ export function usSecondary(r: SizeRecord): UsLine[] {
   return out;
 }
 
-/** Texto para copiar al portapapeles. */
-export function copyText(r: SizeRecord): string {
+/** Texto para copiar al portapapeles (incluye la tabla complementaria, p. ej. PUMA Chile). */
+export function copyText(r: SizeRecord, paired: SizeRecord[] = []): string {
   const lines = [brandTitle(r.brand, r.category)];
   for (const u of usPrimary(r)) lines.push(`${u.label}: ${u.value}`);
   lines.push(`EUR: ${labelText(r.eur)}`);
-  if (r.chl) lines.push(`CHL (escala PUMA Chile): ${displayLabel(r.chl)}`);
-  const cm = cmDisplay(r);
-  if (cm.kind === 'label') lines.push(`CM: ${cm.value}`);
-  else if (cm.kind === 'foot') lines.push(`CM etiqueta: ${NOT_VERIFIED} · Largo del pie: ${cm.value} cm`);
-  else lines.push(`CM: ${NOT_VERIFIED}`);
-  lines.push(`Fuente: ${r.sourceName} (${r.region}, ${r.verifiedAt})`);
+  if (r.chl) lines.push(`CHL (escala PUMA Chile, no es EUR): ${displayLabel(r.chl)}`);
+  lines.push(`CM etiqueta: ${cmLabelText(r)}${r.jpMm != null ? ` (JP ${r.jpMm})` : ''}`);
+  lines.push(`CM pie: ${footText(r)}`);
+  for (const p of paired) {
+    const parts = [
+      p.chl ? `CHL ${displayLabel(p.chl)} (no es EUR)` : null,
+      p.eur ? `EUR ${displayLabel(p.eur)}` : null,
+      p.cmLabel != null ? `CM etiqueta ${formatNumber(p.cmLabel)}` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    if (parts) lines.push(`${p.tableTitle}: ${parts}`);
+  }
+  for (const x of [r, ...paired]) lines.push(`Fuente: ${x.sourceName} (${x.region}, ${x.verifiedAt})`);
   return lines.join('\n');
 }
 
@@ -132,9 +156,11 @@ export function shortValue(r: SizeRecord, system: SizeSystem, usGender?: UsGende
     case 'UK':
       return labelText(r.uk);
     case 'CM':
-      return r.cmLabel != null ? formatNumber(r.cmLabel) : NOT_VERIFIED;
+      return cmLabelText(r);
     case 'FOOT':
-      return r.footLengthCm != null ? formatNumber(r.footLengthCm) : NOT_VERIFIED;
+      return footText(r);
+    case 'CHL':
+      return labelText(r.chl);
   }
 }
 

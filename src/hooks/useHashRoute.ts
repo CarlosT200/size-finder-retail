@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type RouteId = 'convertir' | 'comparar' | 'guias' | 'codigo' | 'aprender' | 'ajustes';
+/** «comparar» se mantiene como alias de «buscar» (enlaces y accesos directos antiguos). */
+export type RouteId = 'convertir' | 'buscar' | 'comparar' | 'guias' | 'codigo' | 'aprender' | 'ajustes';
 
-const ROUTES: RouteId[] = ['convertir', 'comparar', 'guias', 'codigo', 'aprender', 'ajustes'];
+const ROUTES: RouteId[] = ['convertir', 'buscar', 'comparar', 'guias', 'codigo', 'aprender', 'ajustes'];
 
 export interface Route {
   id: RouteId;

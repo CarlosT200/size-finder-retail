@@ -91,13 +91,14 @@ export function parseUserInput(text: string): ParsedInput | null {
   let system: SizeSystem | null = null;
   let jpMm = false;
 
-  const prefix = s.match(/^(US|EUR|EU|UK|CM|JP|JPN|MONDO)\b\.?\s*/i);
+  const prefix = s.match(/^(US|EUR|EU|UK|CM|JP|JPN|MONDO|CHL)\b\.?\s*/i);
   if (prefix) {
     const p = prefix[1].toUpperCase();
     if (p === 'US') system = 'US';
     else if (p === 'EU' || p === 'EUR') system = 'EUR';
     else if (p === 'UK') system = 'UK';
     else if (p === 'CM') system = 'CM';
+    else if (p === 'CHL') system = 'CHL';
     else {
       system = 'CM';
       jpMm = true;

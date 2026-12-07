@@ -1,16 +1,16 @@
 # DATA_SOURCES — Fuentes de las tablas de tallas
 
-Catálogo: **v2026.12.07-1** · Marcas: Nike, Jordan (tablas Nike), adidas, PUMA y New Balance · Todas las tablas fueron consultadas y transcritas el **2026-12-06**.
+Catálogo: **v2026.12.07-2** · Marcas: Nike, Jordan (tablas Nike), adidas, PUMA y New Balance · Todas las tablas fueron consultadas y transcritas el **2026-12-06**; re-verificación parcial el **2026-12-07** (ver abajo). Ningún valor de talla cambió en v2026.12.07-2: solo se declararon las tablas complementarias de PUMA (`pairedWith`).
 Archivos: `src/data/tables/*.json` (datos tal como se publican) y `src/data/meta.json` (versión).
 
 ## Principios aplicados
 
 1. **Solo coincidencias exactas.** La app busca la talla tal como la publica la marca; no interpola, no redondea y no usa fórmulas universales.
 2. **Cada tabla por separado.** Hombre, mujer, unisex, juvenil, niños y bebés usan su propia tabla oficial. Nunca se usa la tabla de hombre para mujer.
-3. **CM de etiqueta ≠ largo del pie.** `cmLabel` es la talla nominal CM/JP impresa en caja/etiqueta; `footLengthCm` es la longitud del pie que la marca asocia a la talla. Se guardan en campos distintos y la interfaz los rotula de forma distinta.
+3. **CM etiqueta ≠ CM pie.** `cmLabel` («CM etiqueta») es la talla nominal CM/JP impresa en caja/etiqueta; `footLengthCm` («CM pie») es la longitud del pie que la marca asocia a la talla. Se guardan en campos distintos, se muestran en casillas distintas y nunca se usa uno para completar el otro. Si una marca no publica uno de los dos, se muestra «No verificado» con la leyenda «<marca> no lo publica en esta tabla». El CM/JP leído por OCR en una etiqueta se trata siempre como CM etiqueta.
 4. **JP (mm) → cm solo si la marca lo confirma.** Aplicado únicamente a adidas (ver abajo).
 5. **CHL no es EUR.** La escala chilena de PUMA Chile se guarda en `chl` y nunca se presenta como EUR.
-6. **Fracciones y sufijos tal como se publican.** adidas 1/3 y 2/3; sufijos C, Y, K (`k` de adidas); TD/PS/GS como alias de segmento Nike.
+6. **Fracciones y sufijos tal como se publican.** adidas 1/3 y 2/3; sufijos C, Y, K (`k` de adidas); TD/PS/GS como alias de segmento Nike. «C» (Nike) y «K» (adidas) designan la misma escala infantil US y se aceptan como sinónimos, con aviso. Una talla con sufijo infantil nunca coincide con una talla de Hombres, Mujeres o Unisex (12C no es US 12 adulto) ni genera alternativas adultas.
 7. **Sin dato → «No verificado».** Si la fuente no publica un valor, se muestra «No verificado»; no se completa con otra tabla.
 8. **Los conflictos se muestran.** Las filas inconsistentes se marcan con estado `conflict` y su nota; no se corrigen ni se ocultan.
 9. **Rangos de tienda no borran datos.** Las equivalencias fuera del rango configurado se muestran marcadas como «fuera del rango habitual». En tablas sin EUR (PUMA Chile) el rango se comprueba con el EUR oficial de la misma talla US en la otra tabla de la marca (ver PUMA).
@@ -84,6 +84,7 @@ No se encontró una tabla de calzado Jordan separada en nike.com. Jordan Brand e
 | `puma-cl-baby` | Chile | Bebés | idem | CHL, US, CMS |
 
 - La tabla chilena **no publica EUR**; publica la escala **CHL**. Ej.: US 9 = CHL 40.5 (Chile) vs US 9 = EUR 42 (internacional).
+- **Tablas complementarias (`pairedWith`):** cada tabla PUMA Chile declara su tabla internacional equivalente de la misma categoría (Hombre ↔ Men's, Mujer ↔ Women's, Junior y Niños ↔ Kids', Bebés ↔ Infant). Cuando ambas publican la **misma talla US**, los resultados se muestran en **una sola tarjeta**: la fila internacional (EUR, JPN/CM) como principal y la fila chilena (CHL, CMS) en un bloque propio con su fuente y su estado. No se fusionan valores: CHL nunca se presenta como EUR y el EUR de la fila chilena sigue «No verificado». También se puede buscar directamente por **CHL** (sistema disponible solo donde el catálogo lo publica).
 - **Rango de la tienda en filas sin EUR:** como el rango se define en EUR, para las filas de PUMA Chile la app usa el EUR que PUMA publica para la **misma talla US** en la tabla internacional de la misma categoría. Ej.: en Hombres (EUR 40–46) se muestran US 7.5 a 12; US 12.5 (EUR 46.5) y 13 (EUR 47) quedan «fuera del rango», también en la tabla Chile. Esto solo decide qué tallas se muestran: el EUR de la fila chilena sigue como «No verificado». Si ninguna tabla permite decidirlo, la talla se muestra como «rango no comprobable».
 - «CMS» (Chile): la página indica medir el pie talón-punta, pero la guía internacional define los mismos valores como «JPN/CM» (talla japonesa). Se guardan como CM nominal con estado `verified-note` y esta aclaración.
 
@@ -105,6 +106,18 @@ Guía de niños complementaria: https://www.newbalance.com/kids-shoe-size-guide/
 ### Marcas no incluidas
 
 - **Converse:** retirada del catálogo el 2026-12-07 porque la tienda no trabaja esa marca. No aparece en el conversor, la comparación, las guías, el modo aprendizaje ni la búsqueda por código.
+
+## Re-verificación del 2026-12-07 (contra las fuentes oficiales en línea)
+
+| Fuente | Alcance comprobado | Resultado |
+|---|---|---|
+| cl.puma.com/guia-de-tallas.html | 5 tablas Chile completas (Hombre, Mujer, Junior, Niños, Bebés): CHL, US, CMS — 61 filas | Idénticas al catálogo |
+| vn.puma.com/vn/en/size-guide.html | 5 tablas internacionales completas (Men's, Women's, Unisex, Kids', Infant): EUR, UK, US, JPN/CM — 80 filas | Idénticas al catálogo |
+| adidas.com/us/help/size_charts/shoes | Tabla adulta completa: US M, US W, EU (fracciones), UK, JP (mm), Heel-toe (cm) — 28 filas | Idéntica al catálogo |
+| nike.com/size-fit/mens-footwear | US M, US W, UK, CM/JP, EU, Foot Length (in) y Foot Length (cm, vista Metric) — 38 filas (también usada por Jordan) | Idéntica al catálogo |
+| newbalance.com/size-guide.html | Men's/Unisex: columnas publicadas (US M, US W, Length cm, Length in, UK, EU — **sin CM/JP**) y filas US 11, 11.5, 12 | Coinciden con el catálogo |
+
+No re-verificadas el 2026-12-07 (siguen con la verificación del 2026-12-06): tablas Nike de mujer, unisex e infantiles; tablas infantiles de adidas; tablas de mujer e infantiles de New Balance; guía de tallas de BOLD Chile (referencia comercial complementaria, ver discrepancia abajo).
 
 ## Conflictos e inconsistencias detectados en las fuentes
 

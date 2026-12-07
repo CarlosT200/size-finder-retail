@@ -14,9 +14,9 @@ export interface QuizModeDef {
 export const QUIZ_MODES: QuizModeDef[] = [
   { id: 'US-EUR', label: 'US → EUR', from: 'US', to: 'EUR' },
   { id: 'EUR-US', label: 'EUR → US', from: 'EUR', to: 'US' },
-  { id: 'CM-US', label: 'CM → US', from: 'CM', to: 'US' },
-  { id: 'CM-EUR', label: 'CM → EUR', from: 'CM', to: 'EUR' },
-  { id: 'US-CM', label: 'US → CM', from: 'US', to: 'CM' },
+  { id: 'CM-US', label: 'CM etiqueta → US', from: 'CM', to: 'US' },
+  { id: 'CM-EUR', label: 'CM etiqueta → EUR', from: 'CM', to: 'EUR' },
+  { id: 'US-CM', label: 'US → CM etiqueta', from: 'US', to: 'CM' },
 ];
 
 const MODE_BY_ID = Object.fromEntries(QUIZ_MODES.map((m) => [m.id, m])) as Record<QuizMode, QuizModeDef>;

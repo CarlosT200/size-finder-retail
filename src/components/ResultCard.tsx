@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowLeftRight, ArrowUp, Check, Copy, ExternalLink, Link2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, Layers, Link2 } from 'lucide-react';
 import type { SizeRecord, SizeSystem, StoreRanges, UsGender } from '../types/size';
-import type { RecordGroup } from '../lib/convert';
-import { rangeStatus, systemValue, displayLabel } from '../lib/convert';
+import { displayLabel, rangeStatus, systemValue, type RecordGroup } from '../lib/convert';
+import { groupRecords, type ResultGroup } from '../lib/results';
 import {
   brandTitle,
-  cmDisplay,
+  cmLabelCaption,
+  cmLabelText,
   copyText,
+  footCaption,
+  footText,
   hostOf,
   labelText,
   NOT_VERIFIED,
@@ -14,10 +17,10 @@ import {
   shortValue,
   STATUS_INFO,
   SYSTEM_LABEL,
+  SYSTEM_SHORT,
   usPrimary,
   usSecondary,
 } from '../lib/display';
-import { formatNumber } from '../lib/parse';
 import { useAppState } from '../state/AppState';
 import { Callout, copyToClipboard, cx, ExternalA, Pill, Sheet, StatusBadge } from './ui';
 
@@ -32,7 +35,7 @@ interface Cell {
   highlight: boolean;
 }
 
-function bigCells(r: SizeRecord, system: SizeSystem, usGender?: UsGender): Cell[] {
+function sizeCells(r: SizeRecord, system: SizeSystem, usGender: UsGender | undefined, paired: SizeRecord[]): Cell[] {
   const cells: Cell[] = [];
   for (const u of usPrimary(r)) {
     const isMen = u.label === 'US hombre';
@@ -41,44 +44,90 @@ function bigCells(r: SizeRecord, system: SizeSystem, usGender?: UsGender): Cell[
     cells.push({ key: u.label, label: u.label, value: u.value, highlight: hl });
   }
   cells.push({ key: 'EUR', label: 'EUR', value: labelText(r.eur), highlight: system === 'EUR' });
-  const cm = cmDisplay(r);
-  cells.push({
-    key: 'CM',
-    label: cm.kind === 'foot' ? 'CM (pie)' : 'CM',
-    value: cm.value,
-    caption: cm.caption,
-    highlight: system === 'CM' || (system === 'FOOT' && cm.kind === 'foot'),
-  });
   if (system === 'UK') cells.push({ key: 'UK', label: 'UK', value: labelText(r.uk), highlight: true });
-  if (system === 'FOOT' && cm.kind === 'label') {
-    cells.push({
-      key: 'FOOT',
-      label: 'Largo pie',
-      value: r.footLengthCm != null ? formatNumber(r.footLengthCm) : NOT_VERIFIED,
-      caption: 'cm (medida del pie)',
-      highlight: true,
-    });
+  if (system === 'CHL') {
+    const chl = r.chl ?? paired.find((p) => p.chl)?.chl ?? null;
+    cells.push({ key: 'CHL', label: 'CHL', value: labelText(chl), caption: 'Escala PUMA Chile · no es EUR', highlight: true });
   }
   return cells;
+}
+
+function cmCells(r: SizeRecord, system: SizeSystem): Cell[] {
+  return [
+    { key: 'CM', label: 'CM etiqueta', value: cmLabelText(r), caption: cmLabelCaption(r), highlight: system === 'CM' },
+    { key: 'FOOT', label: 'CM pie', value: footText(r), caption: footCaption(r), highlight: system === 'FOOT' },
+  ];
 }
 
 function secondaryFacts(r: SizeRecord, system: SizeSystem): { label: string; value: string; tone?: 'warn' }[] {
   const out: { label: string; value: string; tone?: 'warn' }[] = [];
   for (const u of usSecondary(r)) out.push(u);
   if (system !== 'UK') out.push({ label: 'UK', value: labelText(r.uk) });
-  const cm = cmDisplay(r);
-  if (cm.kind === 'label' && system !== 'FOOT') {
-    out.push({ label: 'Largo del pie', value: r.footLengthCm != null ? `${formatNumber(r.footLengthCm)} cm` : NOT_VERIFIED });
-  }
-  if (r.footLengthIn) out.push({ label: 'Largo del pie (in)', value: r.footLengthIn });
-  if (r.chl) out.push({ label: 'CHL (escala PUMA Chile, no es EUR)', value: displayLabel(r.chl), tone: 'warn' });
+  if (r.footLengthIn) out.push({ label: 'CM pie en pulgadas', value: `${r.footLengthIn} in` });
+  if (r.chl && system !== 'CHL') out.push({ label: 'CHL (escala PUMA Chile, no es EUR)', value: displayLabel(r.chl), tone: 'warn' });
   for (const e of Object.values(r.extras)) out.push({ label: e.label, value: e.value });
   return out;
 }
 
+function BigCell({ c }: { c: Cell }) {
+  const missing = c.value === NOT_VERIFIED;
+  const long = c.value.length > 6;
+  return (
+    <div
+      className={cx(
+        'flex min-h-24 flex-col justify-between rounded-xl border p-2.5',
+        c.highlight ? 'border-accent bg-accent/15 dark:bg-accent/10' : 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/50',
+      )}
+    >
+      <span className="text-xs font-bold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">{c.label}</span>
+      <span className={cx('tabular leading-none font-black', missing ? 'text-sm font-semibold text-zinc-400' : long ? 'text-2xl' : 'text-[2.4rem]')}>
+        {c.value}
+      </span>
+      {c.caption && <span className="mt-1 text-[11px] leading-tight text-zinc-500 dark:text-zinc-400">{c.caption}</span>}
+    </div>
+  );
+}
+
+function MiniCell({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
+  const missing = value === NOT_VERIFIED;
+  return (
+    <div
+      className={cx(
+        'flex min-w-0 flex-col rounded-lg border px-2 py-1.5',
+        highlight ? 'border-accent bg-accent/15' : 'border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900',
+      )}
+    >
+      <span className="text-[10px] font-bold text-zinc-500 uppercase dark:text-zinc-400">{label}</span>
+      <span className={cx('tabular font-black', missing ? 'text-[11px] leading-tight font-semibold text-zinc-400' : 'truncate text-lg')}>{value}</span>
+    </div>
+  );
+}
+
+/** Fila de una tabla complementaria (p. ej. PUMA Chile con CHL) dentro de la misma tarjeta. */
+export function PairedRow({ p, system }: { p: SizeRecord; system: SizeSystem }) {
+  return (
+    <div className="space-y-2 rounded-xl border border-dashed border-zinc-300 p-3 dark:border-zinc-600">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-bold tracking-wide text-zinc-600 uppercase dark:text-zinc-300">{p.tableTitle}</span>
+        <StatusBadge status={p.status} />
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {p.chl && <MiniCell label="CHL" value={displayLabel(p.chl)} highlight={system === 'CHL'} />}
+        {p.eur && <MiniCell label="EUR" value={displayLabel(p.eur)} highlight={system === 'EUR'} />}
+        <MiniCell label="US" value={labelText(p.us)} highlight={system === 'US'} />
+        <MiniCell label="CM etiq." value={cmLabelText(p)} highlight={system === 'CM'} />
+      </div>
+      <p className="text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
+        Misma talla US en la tabla {p.region}.{p.chl ? ' CHL es la escala chilena de PUMA: no es EUR.' : ''}
+      </p>
+      {p.status === 'conflict' && p.notes[0] && <Callout tone="warn">{p.notes[0]}</Callout>}
+    </div>
+  );
+}
+
 export function SourceSheet({ records, open, onClose }: { records: SizeRecord[]; open: boolean; onClose: () => void }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Fuente oficial">
+    <Sheet open={open} onClose={onClose} title={records.length > 1 ? 'Fuentes oficiales' : 'Fuente oficial'}>
       <div className="space-y-4">
         {records.map((r) => (
           <div key={r.id} className="space-y-2 rounded-xl border border-zinc-200 p-3 text-sm dark:border-zinc-700">
@@ -98,8 +147,8 @@ export function SourceSheet({ records, open, onClose }: { records: SizeRecord[];
               <dt className="font-semibold">Fila</dt>
               <dd>n.º {r.rowIndex + 1} de la tabla publicada</dd>
             </dl>
-            {r.cmLabelMeaning && <p className="text-zinc-600 dark:text-zinc-300">📏 {r.cmLabelMeaning}</p>}
-            {r.footLengthMeaning && <p className="text-zinc-600 dark:text-zinc-300">🦶 {r.footLengthMeaning}</p>}
+            {r.cmLabelMeaning && <p className="text-zinc-600 dark:text-zinc-300">📏 CM etiqueta: {r.cmLabelMeaning}</p>}
+            {r.footLengthMeaning && <p className="text-zinc-600 dark:text-zinc-300">🦶 CM pie: {r.footLengthMeaning}</p>}
             {r.notes.length > 0 && (
               <ul className="list-disc space-y-1 pl-5 text-zinc-600 dark:text-zinc-300">
                 {r.notes.map((n) => (
@@ -129,7 +178,7 @@ export function RecordCard({
   ranges,
   onCompare,
 }: {
-  group: RecordGroup;
+  group: ResultGroup;
   system: SizeSystem;
   usGender?: UsGender;
   ranges: StoreRanges;
@@ -139,7 +188,8 @@ export function RecordCard({
   const r = group.primary;
   const [copied, setCopied] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
-  const cells = bigCells(r, system, usGender);
+  const sizes = sizeCells(r, system, usGender, group.paired);
+  const cms = cmCells(r, system);
   const facts = secondaryFacts(r, system);
   const range = rangeStatus(r, ranges, records);
   const rangeEstimated = !r.eur && range !== 'unknown';
@@ -147,7 +197,7 @@ export function RecordCard({
   const conflictNote = r.status === 'conflict' ? r.notes[0] : null;
 
   const onCopy = async () => {
-    const ok = await copyToClipboard(copyText(r));
+    const ok = await copyToClipboard(copyText(r, group.paired));
     setCopied(ok);
     toast(ok ? 'Resultado copiado' : 'No se pudo copiar');
     if (ok) window.setTimeout(() => setCopied(false), 1500);
@@ -163,33 +213,20 @@ export function RecordCard({
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
           {r.segment} · {r.region}
         </p>
-        <div className={cx('grid gap-2', cells.length === 4 ? 'grid-cols-2' : cells.length >= 5 ? 'grid-cols-3' : 'grid-cols-3')}>
-          {cells.map((c) => {
-            const long = c.value.length > 6;
-            return (
-              <div
-                key={c.key}
-                className={cx(
-                  'flex min-h-24 flex-col justify-between rounded-xl border p-2.5',
-                  c.highlight
-                    ? 'border-accent bg-accent/15 dark:bg-accent/10'
-                    : 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/50',
-                )}
-              >
-                <span className="text-xs font-bold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">{c.label}</span>
-                <span
-                  className={cx(
-                    'tabular leading-none font-black',
-                    c.value === NOT_VERIFIED ? 'text-sm font-semibold text-zinc-400' : long ? 'text-2xl' : 'text-[2.4rem]',
-                  )}
-                >
-                  {c.value}
-                </span>
-                {c.caption && <span className="mt-1 text-[11px] leading-tight text-zinc-500 dark:text-zinc-400">{c.caption}</span>}
-              </div>
-            );
-          })}
+        <div className={cx('grid gap-2', sizes.length >= 3 ? 'grid-cols-3' : 'grid-cols-2')}>
+          {sizes.map((c) => (
+            <BigCell key={c.key} c={c} />
+          ))}
         </div>
+        <div className="grid grid-cols-2 gap-2" aria-label="Centímetros">
+          {cms.map((c) => (
+            <BigCell key={c.key} c={c} />
+          ))}
+        </div>
+
+        {group.paired.map((p) => (
+          <PairedRow key={p.id} p={p} system={system} />
+        ))}
 
         {facts.length > 0 && (
           <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">
@@ -246,8 +283,8 @@ export function RecordCard({
             <Link2 size={18} /> Fuente
           </button>
           {onCompare ? (
-            <button type="button" className="btn btn-ghost" onClick={onCompare}>
-              <ArrowLeftRight size={18} /> Comparar
+            <button type="button" className="btn btn-ghost" onClick={onCompare} title="Ver esta talla en todas las marcas">
+              <Layers size={18} /> Marcas
             </button>
           ) : (
             <span />
@@ -257,9 +294,22 @@ export function RecordCard({
           {STATUS_INFO[r.status].help} Verificado el {r.verifiedAt} en {hostOf(r.sourceUrl)}.
         </p>
       </div>
-      <SourceSheet records={group.records} open={sourceOpen} onClose={() => setSourceOpen(false)} />
+      <SourceSheet records={groupRecords(group)} open={sourceOpen} onClose={() => setSourceOpen(false)} />
     </article>
   );
+}
+
+/** Resumen compacto de los valores de un registro en los demás sistemas (solo datos publicados). */
+export function otherValues(r: SizeRecord, system: SizeSystem, paired: SizeRecord[] = []): string {
+  const g = r.category === 'unisex' ? 'men' : undefined;
+  const parts = (['US', 'EUR', 'CM', 'FOOT'] as SizeSystem[])
+    .filter((s) => s !== system)
+    .map((s) => ({ s, v: shortValue(r, s, g) }))
+    .filter((x) => x.v !== NOT_VERIFIED)
+    .map((x) => `${x.s === 'US' && g ? 'US H' : SYSTEM_SHORT[x.s]} ${x.v}`);
+  const chl = r.chl ?? paired.find((p) => p.chl)?.chl;
+  if (chl && system !== 'CHL') parts.push(`CHL ${displayLabel(chl)}`);
+  return parts.join(' · ');
 }
 
 /** Fila compacta de alternativa (talla oficial más cercana, NO equivalente). */
@@ -270,15 +320,15 @@ export function AltRow({
   usGender,
   onPick,
 }: {
-  group: RecordGroup;
+  group: RecordGroup | ResultGroup;
   direction: 'lower' | 'upper';
   system: SizeSystem;
   usGender?: UsGender;
   onPick?: (r: SizeRecord) => void;
 }) {
   const r = group.primary;
-  const v = systemValue(r, system, usGender);
-  const others = (['US', 'EUR', 'CM'] as SizeSystem[]).filter((s) => s !== system);
+  const paired = 'paired' in group ? group.paired : [];
+  const v = systemValue(r, system, usGender) ?? (system === 'CHL' ? (paired.find((p) => p.chl)?.chl ?? null) : null);
   const content = (
     <>
       <span className="flex items-center gap-1 text-xs font-bold text-zinc-500 uppercase">
@@ -288,9 +338,7 @@ export function AltRow({
       <span className="tabular text-xl font-black">
         {SYSTEM_LABEL[system]} {v ? displayLabel(v) : NOT_VERIFIED}
       </span>
-      <span className="tabular text-sm text-zinc-600 dark:text-zinc-300">
-        {others.map((s) => `${s === 'US' && r.category === 'unisex' ? 'US H' : s} ${shortValue(r, s, r.category === 'unisex' ? 'men' : undefined)}`).join(' · ')}
-      </span>
+      <span className="tabular text-sm text-zinc-600 dark:text-zinc-300">{otherValues(r, system, paired)}</span>
       {r.status !== 'verified' && <StatusBadge status={r.status} />}
     </>
   );
@@ -320,8 +368,8 @@ export function NoExactCard({
   system: SizeSystem;
   queryLabel: string;
   usGender?: UsGender;
-  lower: RecordGroup[];
-  upper: RecordGroup[];
+  lower: ResultGroup[];
+  upper: ResultGroup[];
   onPick?: (r: SizeRecord) => void;
 }) {
   return (
@@ -352,3 +400,4 @@ export function NoExactCard({
     </article>
   );
 }
+

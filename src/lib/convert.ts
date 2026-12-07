@@ -41,7 +41,16 @@ export function systemValue(r: SizeRecord, system: SizeSystem, usGender?: UsGend
       return r.cmLabel != null ? { value: r.cmLabel, label: formatNumber(r.cmLabel) } : null;
     case 'FOOT':
       return r.footLengthCm != null ? { value: r.footLengthCm, label: formatNumber(r.footLengthCm) } : null;
+    case 'CHL':
+      return r.chl;
   }
+}
+
+const ADULT_CATEGORIES: CategoryId[] = ['hombres', 'mujeres', 'unisex'];
+
+/** ¿Se escribió un sufijo infantil (C, Y, K, TD, PS, GS) para una categoría adulta? */
+export function kidsSuffixInAdultCategory(suffix: KidsSuffix | null | undefined, category: CategoryId): boolean {
+  return !!suffix && ADULT_CATEGORIES.includes(category);
 }
 
 function asArray<T>(v: T | T[] | undefined): T[] | undefined {
@@ -64,11 +73,16 @@ export interface SuffixCheck {
 /** Compatibilidad del sufijo infantil escrito con el registro. */
 export function checkSuffix(r: SizeRecord, label: SizeLabel, suffix: KidsSuffix | null | undefined): SuffixCheck {
   if (!suffix) return { ok: true };
+  // Una talla infantil (12C, 5Y, 3K…) nunca corresponde a una talla adulta.
+  if (ADULT_CATEGORIES.includes(r.category)) return { ok: false };
   if (SEGMENT_SUFFIXES.includes(suffix)) {
     return r.segmentAliases.includes(suffix) ? { ok: true } : { ok: false };
   }
   const recSuffix = label.suffix ?? null;
   if (recSuffix === suffix) return { ok: true };
+  if ((recSuffix === 'C' && suffix === 'K') || (recSuffix === 'K' && suffix === 'C')) {
+    return { ok: true, note: 'C y K designan la misma escala infantil US (Nike usa «C»; adidas usa «k»).' };
+  }
   if (recSuffix == null) {
     // La fuente no publica sufijo para esta talla: se acepta, avisando.
     return { ok: true, note: `La fuente no publica sufijo «${suffix}» para esta talla; coincide solo el número.` };
@@ -108,7 +122,9 @@ export function findNearest(records: SizeRecord[], q: SizeQuery, opts: ConvertOp
   const pool = filterRecords(records, opts)
     .map((r) => ({ r, v: systemValue(r, opts.system, opts.usGender) }))
     .filter((x): x is { r: SizeRecord; v: SizeLabel } => x.v != null)
-    .filter((x) => !q.suffix || !SEGMENT_SUFFIXES.includes(q.suffix) || x.r.segmentAliases.includes(q.suffix));
+    .filter((x) => !q.suffix || !SEGMENT_SUFFIXES.includes(q.suffix) || x.r.segmentAliases.includes(q.suffix))
+    // Para una talla infantil no se proponen tallas adultas como alternativa.
+    .filter((x) => !kidsSuffixInAdultCategory(q.suffix, x.r.category));
   let lowerKey = -Infinity;
   let upperKey = Infinity;
   const keyed = pool.map((x) => {

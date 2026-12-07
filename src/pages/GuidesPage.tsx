@@ -39,8 +39,8 @@ function columnsFor(rows: SizeRecord[], category: CategoryId): Col[] {
   if (any((r) => r.chl)) cols.push({ key: 'chl', label: 'CHL (Chile)', get: (r) => lab(r.chl) });
   if (any((r) => r.cmLabel)) cols.push({ key: 'cm', label: 'CM etiqueta', get: (r) => num(r.cmLabel) });
   if (any((r) => r.jpMm)) cols.push({ key: 'jp', label: 'JP (mm)', get: (r) => num(r.jpMm) });
-  if (any((r) => r.footLengthCm)) cols.push({ key: 'foot', label: 'Largo pie cm', get: (r) => num(r.footLengthCm) });
-  if (any((r) => r.footLengthIn)) cols.push({ key: 'footIn', label: 'Largo pie in', get: (r) => r.footLengthIn });
+  if (any((r) => r.footLengthCm)) cols.push({ key: 'foot', label: 'CM pie', get: (r) => num(r.footLengthCm) });
+  if (any((r) => r.footLengthIn)) cols.push({ key: 'footIn', label: 'Pie (in)', get: (r) => r.footLengthIn });
   const extraKeys = [...new Set(rows.flatMap((r) => Object.keys(r.extras)))];
   for (const k of extraKeys) {
     const label = rows.find((r) => r.extras[k])?.extras[k].label ?? k;
@@ -79,6 +79,9 @@ function TableCard({ rows, categories, query, onlyMatches }: { rows: SizeRecord[
   const shown = query && onlyMatches ? rows.filter((r) => rowMatches(r, query)) : rows;
   const rText = rangeText(category, prefs.ranges);
   const conflicts = rows.filter((r) => r.status === 'conflict').length;
+  const partnerTitle = first.pairedTableIds.length
+    ? records.find((x) => x.brand === first.brand && x.category === category && first.pairedTableIds.includes(x.tableId))?.tableTitle
+    : undefined;
   if (query && onlyMatches && shown.length === 0) return null;
 
   return (
@@ -96,8 +99,17 @@ function TableCard({ rows, categories, query, onlyMatches }: { rows: SizeRecord[
           <Pill tone="muted">{first.region}</Pill>
           <Pill tone="muted">Verificado {first.verifiedAt}</Pill>
         </div>
-        {first.cmLabelMeaning && <p className="text-xs text-zinc-600 dark:text-zinc-300">📏 {first.cmLabelMeaning}</p>}
-        {first.footLengthMeaning && <p className="text-xs text-zinc-600 dark:text-zinc-300">🦶 {first.footLengthMeaning}</p>}
+        {first.cmLabelMeaning && <p className="text-xs text-zinc-600 dark:text-zinc-300">📏 CM etiqueta: {first.cmLabelMeaning}</p>}
+        {first.footLengthMeaning && <p className="text-xs text-zinc-600 dark:text-zinc-300">🦶 CM pie: {first.footLengthMeaning}</p>}
+        {!first.footLengthMeaning && rows.every((r) => r.footLengthCm == null) && (
+          <p className="text-xs text-zinc-600 dark:text-zinc-300">🦶 CM pie: esta tabla no publica largo del pie.</p>
+        )}
+        {partnerTitle && (
+          <p className="text-xs text-zinc-600 dark:text-zinc-300">
+            🔗 Tabla complementaria de «{partnerTitle}»: misma talla US, otro sistema ({first.chl ? 'aquí CHL, allí EUR' : 'aquí EUR, allí CHL'}). CHL no es
+            EUR; en los resultados ambas se muestran juntas, cada una con su fuente.
+          </p>
+        )}
         {(() => {
           const tableNotes = first.notes.filter((n) => rows.every((r) => r.notes.includes(n)));
           return tableNotes.length > 0 ? (
@@ -244,7 +256,7 @@ export default function GuidesPage({ params }: { params: URLSearchParams }) {
       )}
 
       <Callout>
-        <strong>CM de etiqueta ≠ largo del pie.</strong> «CM etiqueta» (CM/JP) es la talla nominal impresa en la caja. «Largo pie» es la
+        <strong>CM etiqueta ≠ CM pie.</strong> «CM etiqueta» (CM/JP) es la talla nominal impresa en la caja. «CM pie» es la
         medida del pie que la marca asocia a esa talla. Cada tabla indica qué publica la marca.
       </Callout>
       {b?.tablesFrom && (

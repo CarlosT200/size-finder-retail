@@ -14,6 +14,8 @@ export interface SegOption<T extends string> {
   label: ReactNode;
   disabled?: boolean;
   title?: string;
+  /** Nombre accesible cuando la etiqueta visual es compuesta (p. ej. «CM» + «etiqueta»). */
+  ariaLabel?: string;
 }
 
 export function Segmented<T extends string>({
@@ -43,6 +45,7 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={on}
+            aria-label={o.ariaLabel}
             disabled={o.disabled}
             title={o.title}
             onClick={() => onChange(o.value)}

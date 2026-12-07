@@ -67,7 +67,7 @@ export default defineConfig({
           { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
         shortcuts: [
-          { name: 'Comparar marcas', short_name: 'Comparar', url: '/#/comparar' },
+          { name: 'Búsqueda universal de tallas', short_name: 'Universal', url: '/#/buscar' },
           { name: 'Guías de tallas', short_name: 'Guías', url: '/#/guias' },
         ],
       },

@@ -1,14 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, Search, Star, X } from 'lucide-react';
+import { ChevronRight, Clock, Search, Star, X } from 'lucide-react';
 import type { CategoryId, KidsSuffix, SizeRecord, SizeSystem, UsGender } from '../types/size';
 import { BRAND_BY_ID, SIZE_BRANDS } from '../data/brands';
 import { CATEGORY_BY_ID } from '../data/categories';
-import { convert, gridOptions, groupEquivalent, systemValue, displayLabel, type ConversionResult, type GridOption } from '../lib/convert';
+import {
+  convert,
+  displayLabel,
+  gridOptions,
+  kidsSuffixInAdultCategory,
+  systemValue,
+  type ConversionResult,
+  type GridOption,
+} from '../lib/convert';
 import { formatNumber, parseUserInput } from '../lib/parse';
-import { brandTitle, cmDisplay, labelText, rangeText, SYSTEM_HELP, SYSTEM_LABEL } from '../lib/display';
+import { availableSystems, resolveSystem } from '../lib/systems';
+import { buildResultGroups } from '../lib/results';
+import { brandTitle, cmLabelText, footText, labelText, NOT_VERIFIED, rangeText, SYSTEM_HELP, SYSTEM_LABEL } from '../lib/display';
 import { useAppState } from '../state/AppState';
-import type { RouteId } from '../hooks/useHashRoute';
-import { availableSystems, BrandSelector, CategorySelector, SystemSelector } from '../components/Selectors';
+import { routeHref, type RouteId } from '../hooks/useHashRoute';
+import { BrandSelector, CategorySelector, CmExplainer, SystemSelector } from '../components/Selectors';
 import { SizeGrid } from '../components/SizeGrid';
 import { NoExactCard, RecordCard } from '../components/ResultCard';
 import { Callout, cx } from '../components/ui';
@@ -16,10 +26,14 @@ import { Callout, cx } from '../components/ui';
 const PLACEHOLDER: Record<SizeSystem, string> = {
   US: 'Escribe US: 9 · 11,5 · 12C · 3.5Y',
   EUR: 'Escribe EUR: 42 · 42 2/3 · 44,5',
-  CM: 'Escribe CM: 27 · 29,5 · JP 295',
-  FOOT: 'Largo del pie en cm: 26,5',
+  CM: 'CM etiqueta: 27 · 29,5 · JP 295',
+  FOOT: 'CM pie (largo del pie): 26,5',
   UK: 'Escribe UK: 8 · 10,5',
+  CHL: 'Escribe CHL: 40.5 · 42',
 };
+
+export const KIDS_SUFFIX_IN_ADULT = (label: string) =>
+  `«${label}» es una talla infantil (sufijo C, K o Y): elige Bebés, Niños o Juveniles. No se convierte en talla adulta.`;
 
 interface Query {
   value: number;
@@ -29,17 +43,15 @@ interface Query {
 }
 
 /** Resumen corto de un resultado (para el historial). */
-export function summarize(res: ConversionResult, system: SizeSystem, usGender?: UsGender): string {
+export function summarize(res: ConversionResult, system: SizeSystem, usGender: UsGender | undefined, pool: SizeRecord[]): string {
   if (!res.exact.length) return 'Sin equivalencia exacta';
   const r = res.exact[0];
   const parts: string[] = [];
   if (system !== 'US') parts.push(`US ${labelText(usGender === 'women' ? r.usWomen : r.category === 'unisex' ? r.usMen : r.us)}`);
   if (system !== 'EUR') parts.push(`EUR ${labelText(r.eur)}`);
-  if (system !== 'CM') {
-    const cm = cmDisplay(r);
-    parts.push(cm.kind === 'foot' ? `pie ${cm.value} cm` : `CM ${cm.value}`);
-  }
-  const groups = groupEquivalent(res.exact).length;
+  if (system !== 'CM' && cmLabelText(r) !== NOT_VERIFIED) parts.push(`CM etiq. ${cmLabelText(r)}`);
+  if (system !== 'FOOT' && footText(r) !== NOT_VERIFIED) parts.push(`CM pie ${footText(r)}`);
+  const groups = buildResultGroups(res.exact, pool).length;
   return parts.join(' · ') + (groups > 1 ? ` (+${groups - 1})` : '');
 }
 
@@ -60,12 +72,15 @@ function FavToggle({ on, onToggle, label }: { on: boolean; onToggle: () => void;
 export default function ConverterPage({ navigate }: { navigate: (id: RouteId, params?: Record<string, string>) => void }) {
   const { prefs, updatePrefs, records, addHistory, history } = useAppState();
   const brand = BRAND_BY_ID[prefs.brand]?.hasSizeTables ? prefs.brand : SIZE_BRANDS[0].id;
-  const { category, system, usGender, ranges, showOutOfRange } = prefs;
+  const { usGender, ranges, showOutOfRange } = prefs;
 
   const brandRecords = useMemo(() => records.filter((r) => r.brand === brand), [records, brand]);
   const availableCats = useMemo(() => new Set(brandRecords.map((r) => r.category)), [brandRecords]);
+  const category: CategoryId = availableCats.has(prefs.category) ? prefs.category : ([...availableCats][0] ?? prefs.category);
   const scoped = useMemo(() => brandRecords.filter((r) => r.category === category), [brandRecords, category]);
   const systems = useMemo(() => availableSystems(scoped), [scoped]);
+  // Nunca queda seleccionado un sistema que la marca/categoría no publica.
+  const system: SizeSystem = resolveSystem(prefs.system, systems) ?? 'US';
   const g: UsGender | undefined = category === 'unisex' && system === 'US' ? usGender : undefined;
 
   const allOptions = useMemo(() => gridOptions(scoped, { system, usGender: g }, ranges), [scoped, system, g, ranges]);
@@ -75,21 +90,26 @@ export default function ConverterPage({ navigate }: { navigate: (id: RouteId, pa
   const [query, setQuery] = useState<Query | null>(null);
   const [text, setText] = useState('');
   const [inputError, setInputError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const scrollPending = useRef(false);
 
-  // Si la categoría guardada no existe para la marca, usar la primera disponible.
+  // Guardar en preferencias la categoría/sistema corregidos (p. ej. preferencias antiguas).
   useEffect(() => {
-    if (!availableCats.has(category) && availableCats.size) {
-      updatePrefs({ category: [...availableCats][0] });
-    }
-  }, [availableCats, category, updatePrefs]);
+    if (category !== prefs.category || system !== prefs.system) updatePrefs({ category, system });
+  }, [category, system, prefs.category, prefs.system, updatePrefs]);
+
+  const clearQuery = () => {
+    setQuery(null);
+    setText('');
+    setInputError(null);
+  };
 
   const result = useMemo(
     () => (query ? convert(scoped, { value: query.value, suffix: query.suffix }, { system, usGender: g }) : null),
     [query, scoped, system, g],
   );
-  const groups = useMemo(() => (result ? groupEquivalent(result.exact) : []), [result]);
+  const groups = useMemo(() => (result ? buildResultGroups(result.exact, scoped) : []), [result, scoped]);
 
   useEffect(() => {
     if (scrollPending.current && result) {
@@ -100,7 +120,7 @@ export default function ConverterPage({ navigate }: { navigate: (id: RouteId, pa
 
   const record = (q: Query, sys = system, gen = g) => {
     const res = convert(scoped, { value: q.value, suffix: q.suffix }, { system: sys, usGender: gen });
-    addHistory({ brand, category, system: sys, usGender: gen, value: q.value, suffix: q.suffix, label: q.label, summary: summarize(res, sys, gen) });
+    addHistory({ brand, category, system: sys, usGender: gen, value: q.value, suffix: q.suffix, label: q.label, summary: summarize(res, sys, gen, scoped) });
   };
 
   const pick = (o: GridOption) => {
@@ -108,6 +128,7 @@ export default function ConverterPage({ navigate }: { navigate: (id: RouteId, pa
     setQuery(q);
     setText('');
     setInputError(null);
+    setNotice(null);
     scrollPending.current = true;
     record(q);
   };
@@ -118,15 +139,45 @@ export default function ConverterPage({ navigate }: { navigate: (id: RouteId, pa
     pick({ key: '', value: v.value, suffix: v.suffix ?? null, label: displayLabel(v), outOfRange: false, order: 0 });
   };
 
+  /** Sistema válido para una marca/categoría; avisa si hubo que cambiarlo. */
+  const systemFor = (b: string, c: CategoryId): SizeSystem => {
+    const sys = availableSystems(records.filter((r) => r.brand === b && r.category === c));
+    const next = resolveSystem(system, sys) ?? 'US';
+    if (next !== system) {
+      setNotice(
+        `${BRAND_BY_ID[b]?.name ?? b} no publica ${SYSTEM_LABEL[system]} en ${CATEGORY_BY_ID[c].label.toLowerCase()}: se cambió a ${SYSTEM_LABEL[next]}.`,
+      );
+    } else setNotice(null);
+    return next;
+  };
+
+  const onBrand = (b: string) => {
+    if (b === brand) return;
+    const cats = new Set(records.filter((r) => r.brand === b).map((r) => r.category));
+    const nextCat = cats.has(category) ? category : ([...cats][0] ?? category);
+    const nextSys = systemFor(b, nextCat);
+    // La consulta se conserva solo si su significado no cambia (misma categoría y mismo sistema).
+    if (nextCat !== category || nextSys !== system) clearQuery();
+    updatePrefs({ brand: b, category: nextCat, system: nextSys });
+  };
+
+  const onCategory = (c: CategoryId) => {
+    if (c === category) return;
+    // Una talla de otra categoría nunca se reutiliza (p. ej. US 9 adulto ≠ 9C infantil).
+    clearQuery();
+    updatePrefs({ category: c, system: systemFor(brand, c) });
+  };
+
   const onSystem = (s: SizeSystem) => {
+    if (!systems.has(s)) return;
     updatePrefs({ system: s });
-    setQuery(null);
-    setText('');
-    setInputError(null);
+    clearQuery();
+    setNotice(null);
   };
 
   const onText = (t: string) => {
     setText(t);
+    setNotice(null);
     if (!t.trim()) {
       setQuery(null);
       setInputError(null);
@@ -138,35 +189,42 @@ export default function ConverterPage({ navigate }: { navigate: (id: RouteId, pa
       setInputError('No reconozco esa talla. Ejemplos: 11.5 · 11,5 · 42 2/3 · 12C · 29.5 cm · EU 44');
       return;
     }
+    const label = `${formatNumber(p.value)}${p.suffix ?? ''}`;
+    if (kidsSuffixInAdultCategory(p.suffix, category)) {
+      setQuery(null);
+      setInputError(KIDS_SUFFIX_IN_ADULT(label));
+      return;
+    }
     let sys: SizeSystem = system;
     if (p.system && p.system !== system) {
+      // «27 cm» con CM pie elegido se mantiene como CM pie; JP/mm siempre es CM etiqueta.
       const keepFoot = p.system === 'CM' && system === 'FOOT' && !/jp|mm/i.test(t);
       if (!keepFoot) sys = p.system;
     }
     if (sys !== system) {
       if (!systems.has(sys)) {
         setQuery(null);
-        setInputError(`${BRAND_BY_ID[brand].name} no publica ${SYSTEM_LABEL[sys]} para ${CATEGORY_BY_ID[category].label.toLowerCase()}.`);
+        const onlyFoot = sys === 'CM' && systems.has('FOOT') ? ' Solo publica CM pie (largo del pie).' : '';
+        setInputError(`${BRAND_BY_ID[brand].name} no publica ${SYSTEM_LABEL[sys]} para ${CATEGORY_BY_ID[category].label.toLowerCase()}.${onlyFoot}`);
         return;
       }
       updatePrefs({ system: sys });
     }
     setInputError(null);
-    setQuery({ value: p.value, suffix: p.suffix, label: `${formatNumber(p.value)}${p.suffix ?? ''}`, notes: p.notes });
+    setQuery({ value: p.value, suffix: p.suffix, label, notes: p.notes });
   };
 
   const commitText = () => {
-    if (query && text.trim()) {
-      const sysG = category === 'unisex' && system === 'US' ? usGender : undefined;
-      record(query, system, sysG);
-    }
+    if (query && text.trim()) record(query, system, g);
   };
 
   const restore = (h: (typeof history)[number]) => {
+    if (!BRAND_BY_ID[h.brand]?.hasSizeTables) return;
     updatePrefs({ brand: h.brand, category: h.category, system: h.system, ...(h.usGender ? { usGender: h.usGender } : {}) });
     setQuery({ value: h.value, suffix: h.suffix, label: h.label, notes: [] });
     setText('');
     setInputError(null);
+    setNotice(null);
     scrollPending.current = true;
   };
 
@@ -186,12 +244,26 @@ export default function ConverterPage({ navigate }: { navigate: (id: RouteId, pa
 
   return (
     <div className="space-y-4 pt-3">
+      <a
+        href={routeHref('buscar', { c: category, s: system })}
+        className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-accent px-4 py-2.5 text-zinc-950 shadow-sm active:bg-accent-strong"
+      >
+        <span className="flex items-center gap-3">
+          <Search size={22} strokeWidth={2.5} />
+          <span>
+            <span className="block text-base leading-tight font-black">Búsqueda universal</span>
+            <span className="block text-xs font-semibold">Una talla → todas las marcas</span>
+          </span>
+        </span>
+        <ChevronRight size={22} />
+      </a>
+
       <section className="space-y-1.5" aria-label="Marca">
         <div className="flex items-center justify-between">
           <h2 className="section-title">Marca</h2>
           <FavToggle on={prefs.favoriteBrands.includes(brand)} onToggle={toggleFavBrand} label="Marca" />
         </div>
-        <BrandSelector value={brand} onChange={(b) => updatePrefs({ brand: b })} favorites={prefs.favoriteBrands} />
+        <BrandSelector value={brand} onChange={onBrand} favorites={prefs.favoriteBrands} />
       </section>
 
       <section className="space-y-1.5" aria-label="Categoría">
@@ -201,7 +273,7 @@ export default function ConverterPage({ navigate }: { navigate: (id: RouteId, pa
         </div>
         <CategorySelector
           value={category}
-          onChange={(c) => updatePrefs({ category: c as CategoryId })}
+          onChange={(c) => onCategory(c as CategoryId)}
           favorites={prefs.favoriteCategories}
           available={availableCats}
         />
@@ -221,13 +293,14 @@ export default function ConverterPage({ navigate }: { navigate: (id: RouteId, pa
           usGender={usGender}
           onUsGender={(u) => {
             updatePrefs({ usGender: u });
-            setQuery(null);
-            setText('');
+            clearQuery();
           }}
           showUsGender={category === 'unisex'}
           available={systems}
         />
         <p className="px-1 text-xs text-zinc-500 dark:text-zinc-400">{SYSTEM_HELP[system]}</p>
+        <CmExplainer />
+        {notice && <Callout>{notice}</Callout>}
       </section>
 
       <section className="space-y-2" aria-label="Talla">
@@ -292,13 +365,6 @@ export default function ConverterPage({ navigate }: { navigate: (id: RouteId, pa
                   Mostrar todas
                 </button>
               </>
-            ) : system === 'CM' && systems.has('FOOT') ? (
-              <>
-                {BRAND_BY_ID[brand].name} no publica CM de etiqueta para esta categoría; solo largo del pie.{' '}
-                <button type="button" className="font-semibold underline" onClick={() => onSystem('FOOT')}>
-                  Usar largo del pie
-                </button>
-              </>
             ) : (
               <>La tabla oficial no publica {SYSTEM_LABEL[system]} para esta categoría.</>
             )}
@@ -326,7 +392,7 @@ export default function ConverterPage({ navigate }: { navigate: (id: RouteId, pa
                 usGender={g}
                 ranges={ranges}
                 onCompare={() =>
-                  navigate('comparar', {
+                  navigate('buscar', {
                     c: category,
                     s: system,
                     v: String(query.value),
@@ -342,8 +408,8 @@ export default function ConverterPage({ navigate }: { navigate: (id: RouteId, pa
                 system={system}
                 queryLabel={queryLabel}
                 usGender={g}
-                lower={groupEquivalent(result.alternatives.lower)}
-                upper={groupEquivalent(result.alternatives.upper)}
+                lower={buildResultGroups(result.alternatives.lower, scoped)}
+                upper={buildResultGroups(result.alternatives.upper, scoped)}
                 onPick={pickRecord}
               />
             )}

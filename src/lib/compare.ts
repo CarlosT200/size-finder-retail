@@ -1,20 +1,24 @@
 import type { BrandId, CategoryId, SizeRecord, SizeSystem, UsGender } from '../types/size';
-import { convert, groupEquivalent, type ConversionResult, type RecordGroup, type SizeQuery } from './convert';
+import { convert, systemValue, type ConversionResult, type SizeQuery } from './convert';
+import { buildResultGroups, type ResultGroup } from './results';
 
 export interface BrandComparison {
   brand: BrandId;
-  /** La marca tiene tablas para esta categoría/sistema. */
+  /** La marca tiene tablas para esta categoría. */
   available: boolean;
+  /** La marca publica el sistema buscado en esta categoría (p. ej. New Balance no publica CM etiqueta). */
+  systemAvailable: boolean;
   result: ConversionResult;
-  exact: RecordGroup[];
-  lower: RecordGroup[];
-  upper: RecordGroup[];
+  exact: ResultGroup[];
+  lower: ResultGroup[];
+  upper: ResultGroup[];
 }
 
 /**
- * Compara una talla entre marcas usando solo coincidencias exactas de cada tabla oficial.
- * Si una marca no tiene la talla exacta se devuelven las tallas oficiales inmediatamente
- * inferior y superior como alternativas (nunca se redondea).
+ * Busca una talla en varias marcas a la vez (búsqueda universal), usando solo coincidencias exactas
+ * de cada tabla oficial. Si una marca no tiene la talla exacta se devuelven las tallas oficiales
+ * inmediatamente inferior y superior como alternativas (nunca se redondea).
+ * Escalable: recibe la lista de marcas, no la tiene fija.
  */
 export function compareBrands(
   records: SizeRecord[],
@@ -27,10 +31,11 @@ export function compareBrands(
     return {
       brand,
       available: scoped.length > 0,
+      systemAvailable: scoped.some((r) => systemValue(r, opts.system, opts.usGender) != null),
       result,
-      exact: groupEquivalent(result.exact),
-      lower: groupEquivalent(result.alternatives.lower),
-      upper: groupEquivalent(result.alternatives.upper),
+      exact: buildResultGroups(result.exact, scoped),
+      lower: buildResultGroups(result.alternatives.lower, scoped),
+      upper: buildResultGroups(result.alternatives.upper, scoped),
     };
   });
 }

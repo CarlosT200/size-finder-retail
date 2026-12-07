@@ -5,7 +5,9 @@ import { useAppState } from '../state/AppState';
 import { BrandSelector } from '../components/Selectors';
 import { Callout, cx } from '../components/ui';
 import { PageTitle } from '../components/Shell';
-import type { CodeCandidate, OcrProgress } from '../services/ocr';
+import type { CodeCandidate, OcrProgress, SizeCandidate } from '../services/ocr';
+import { routeHref } from '../hooks/useHashRoute';
+import { CATEGORY_BY_ID } from '../data/categories';
 
 export interface SearchTarget {
   key: string;
@@ -55,6 +57,7 @@ export default function CodePage() {
   const [progress, setProgress] = useState<OcrProgress | null>(null);
   const [ocrText, setOcrText] = useState('');
   const [candidates, setCandidates] = useState<CodeCandidate[]>([]);
+  const [sizes, setSizes] = useState<SizeCandidate[]>([]);
   const [preview, setPreview] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const b = BRAND_BY_ID[brand];
@@ -69,12 +72,14 @@ export default function CodePage() {
     setPreview(URL.createObjectURL(file));
     setOcrState('running');
     setCandidates([]);
+    setSizes([]);
     setOcrText('');
     try {
       const ocr = await import('../services/ocr');
       const text = await ocr.recognizeImage(file, setProgress);
       setOcrText(text);
       setCandidates(ocr.extractCodeCandidates(text));
+      setSizes(ocr.extractSizeCandidates(text));
       setOcrState('done');
     } catch {
       setOcrState('error');
@@ -165,6 +170,27 @@ export default function CodePage() {
                   {c.code}
                 </button>
               ))}
+            </div>
+          )}
+          {sizes.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-sm font-semibold">Tallas impresas en la etiqueta (confirma antes de usar):</p>
+              <div className="flex flex-wrap gap-2">
+                {sizes.map((sz) => (
+                  <a
+                    key={sz.label}
+                    href={routeHref('buscar', { c: prefs.category, s: sz.system, v: String(sz.value) })}
+                    className="chip chip-off"
+                    title="Buscar esta talla en todas las marcas"
+                  >
+                    {sz.label}
+                  </a>
+                ))}
+              </div>
+              <p className="text-[11px] text-zinc-500">
+                El CM o JP de una etiqueta es la talla en cm impresa (CM etiqueta), no el largo del pie. Al tocarla se abre la búsqueda
+                universal en la categoría {CATEGORY_BY_ID[prefs.category]?.label ?? prefs.category}.
+              </p>
             </div>
           )}
           {ocrText && (

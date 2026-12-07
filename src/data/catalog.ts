@@ -90,6 +90,9 @@ export function validateCatalog(catalog: CatalogFile): CatalogIssue[] {
       if (!t.sourceUrl?.startsWith('https://')) issues.push({ tableId: t.id, message: 'Falta URL de fuente HTTPS' });
       if (!/^\d{4}-\d{2}-\d{2}$/.test(t.verifiedAt ?? '')) issues.push({ tableId: t.id, message: 'Fecha de verificación inválida' });
       if (!t.categories?.length) issues.push({ tableId: t.id, message: 'Sin categorías' });
+      if (t.pairedWith && !brand.tables.some((x) => x.id === t.pairedWith)) {
+        issues.push({ tableId: t.id, message: `pairedWith apunta a una tabla inexistente: «${t.pairedWith}»` });
+      }
       if (t.layout === 'rows') {
         const n = t.columns?.length ?? 0;
         (t.data as Cell[][]).forEach((r, i) => {
@@ -118,8 +121,23 @@ export function validateCatalog(catalog: CatalogFile): CatalogIssue[] {
 /** Normaliza las tablas fuente en registros de talla exactos (sin interpolar ni inferir). */
 export function buildRecords(catalog: CatalogFile): SizeRecord[] {
   const out: SizeRecord[] = [];
+  // Tablas complementarias (en ambos sentidos).
+  const pairs = new Map<string, Set<string>>();
+  const link = (a: string, b: string) => {
+    if (!pairs.has(a)) pairs.set(a, new Set());
+    pairs.get(a)!.add(b);
+  };
+  for (const brandFile of catalog.brands) {
+    for (const t of brandFile.tables) {
+      if (t.pairedWith) {
+        link(t.id, t.pairedWith);
+        link(t.pairedWith, t.id);
+      }
+    }
+  }
   for (const brandFile of catalog.brands) {
     for (const table of brandFile.tables) {
+      const pairedTableIds = [...(pairs.get(table.id) ?? [])];
       const rows = tableRows(table);
       rows.forEach((row, rowIndex) => {
         const usMen = toLabel(row.usMen);
@@ -170,6 +188,7 @@ export function buildRecords(catalog: CatalogFile): SizeRecord[] {
             notes,
             cmLabelMeaning: table.cmLabelMeaning ?? null,
             footLengthMeaning: table.footLengthMeaning ?? null,
+            pairedTableIds,
           });
         }
       });

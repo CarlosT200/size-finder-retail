@@ -16,7 +16,7 @@ import {
   type QuizStore,
 } from '../lib/quiz';
 import { brandTitle, SYSTEM_LABEL } from '../lib/display';
-import { groupEquivalent } from '../lib/convert';
+import { buildResultGroups } from '../lib/results';
 import { idbGet, idbSet, KEYS } from '../services/storage';
 import { useAppState } from '../state/AppState';
 import { BrandSelector, CategorySelector } from '../components/Selectors';
@@ -148,7 +148,7 @@ export default function LearnPage() {
         <section className="card space-y-3 p-4">
           <BrandSelector value={brand} onChange={setBrand} favorites={prefs.favoriteBrands} brands={SIZE_BRANDS} allOption="Todas" />
           <CategorySelector value={category} onChange={(c) => setCategory(c as CategoryId | 'all')} favorites={prefs.favoriteCategories} allOption="Todas" />
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {[...QUIZ_MODES.map((m) => ({ id: m.id as QuizModeSel, label: m.label })), { id: 'mixed' as QuizModeSel, label: 'Mixto' }].map((m) => (
               <button key={m.id} type="button" onClick={() => setMode(m.id)} className={cx('chip rounded-xl px-2', mode === m.id ? 'chip-on' : 'chip-off')}>
                 {m.id === 'mixed' && <Shuffle size={14} />}
@@ -220,7 +220,7 @@ export default function LearnPage() {
                 Siguiente pregunta
               </button>
               {record && (
-                <RecordCard group={groupEquivalent([record])[0]} system={question.from} usGender={question.usGender} ranges={prefs.ranges} />
+                <RecordCard group={buildResultGroups([record], records)[0]} system={question.from} usGender={question.usGender} ranges={prefs.ranges} />
               )}
             </div>
           )}

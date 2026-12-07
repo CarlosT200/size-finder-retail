@@ -8,9 +8,10 @@ export type CategoryId = 'bebes' | 'ninos' | 'juveniles' | 'hombres' | 'mujeres'
  * Sistemas de talla.
  * - US / EUR / UK: tallas publicadas.
  * - CM: CM nominal de etiqueta (o JP convertido a cm cuando la fuente lo confirma).
- * - FOOT: longitud del pie en cm publicada por la marca.
+ * - FOOT: longitud del pie en cm publicada por la marca («CM pie»).
+ * - CHL: escala chilena publicada por PUMA Chile (no es EUR).
  */
-export type SizeSystem = 'US' | 'EUR' | 'CM' | 'FOOT' | 'UK';
+export type SizeSystem = 'US' | 'EUR' | 'CM' | 'FOOT' | 'UK' | 'CHL';
 
 /** Qué US usar al buscar en categorías que publican US hombre y US mujer. */
 export type UsGender = 'men' | 'women';
@@ -80,6 +81,11 @@ export interface SizeRecord {
   notes: string[];
   cmLabelMeaning: string | null;
   footLengthMeaning: string | null;
+  /**
+   * Tablas complementarias de la misma marca y categoría (p. ej. PUMA Chile ↔ PUMA internacional):
+   * publican la misma talla US en sistemas distintos (CHL vs EUR). Solo se usan para agrupar la presentación.
+   */
+  pairedTableIds: string[];
 }
 
 /** Formato JSON de las tablas fuente (src/data/tables/*.json). */
@@ -117,6 +123,8 @@ export interface RawTable {
   columns?: RawColumn[];
   data: Record<string, (string | null)[]> | (string | null)[][];
   rowOverrides?: { index: number; status?: ValidationStatus; note: string }[];
+  /** ID de la tabla complementaria de la misma marca (misma talla US, otro sistema). */
+  pairedWith?: string;
 }
 
 export interface RawBrandFile {

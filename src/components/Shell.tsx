@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BookOpen, GraduationCap, Ruler, ScanLine, Settings, WifiOff } from 'lucide-react';
+import { BookOpen, GraduationCap, Ruler, ScanLine, Search, Settings, WifiOff } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { routeHref, type RouteId } from '../hooks/useHashRoute';
 import { useAppState } from '../state/AppState';
@@ -37,7 +37,7 @@ export function Header({ route }: { route: RouteId }) {
 
 const NAV: { id: RouteId; label: string; icon: ReactNode }[] = [
   { id: 'convertir', label: 'Convertir', icon: <Ruler size={22} /> },
-  { id: 'comparar', label: 'Comparar', icon: <ArrowLeftRight size={22} /> },
+  { id: 'buscar', label: 'Universal', icon: <Search size={22} /> },
   { id: 'guias', label: 'Guías', icon: <BookOpen size={22} /> },
   { id: 'codigo', label: 'Código', icon: <ScanLine size={22} /> },
   { id: 'aprender', label: 'Aprender', icon: <GraduationCap size={22} /> },
@@ -51,7 +51,7 @@ export function BottomNav({ route }: { route: RouteId }) {
     >
       <ul className="mx-auto grid max-w-2xl grid-cols-5">
         {NAV.map((n) => {
-          const on = n.id === route;
+          const on = n.id === route || (n.id === 'buscar' && route === 'comparar');
           return (
             <li key={n.id}>
               <a

@@ -172,6 +172,7 @@
     },
     {
       "id": "puma-cl-men",
+      "pairedWith": "puma-intl-men",
       "title": "Zapatillas de Hombre (Chile)",
       "segment": "Hombre · Chile (CHL)",
       "categories": [{ "id": "hombres", "usBasis": "men" }],
@@ -211,6 +212,7 @@
     },
     {
       "id": "puma-cl-women",
+      "pairedWith": "puma-intl-women",
       "title": "Zapatillas de Mujer (Chile)",
       "segment": "Mujer · Chile (CHL)",
       "categories": [{ "id": "mujeres", "usBasis": "women" }],
@@ -244,6 +246,7 @@
     },
     {
       "id": "puma-cl-junior",
+      "pairedWith": "puma-intl-kids",
       "title": "Zapatillas Junior/Jóvenes 8–16 años (Chile)",
       "segment": "Junior · Chile (CHL)",
       "categories": [{ "id": "juveniles", "usBasis": "kids" }],
@@ -269,6 +272,7 @@
     },
     {
       "id": "puma-cl-kids",
+      "pairedWith": "puma-intl-kids",
       "title": "Zapatillas de Niños 5–7 años (Chile)",
       "segment": "Niños · Chile (CHL)",
       "categories": [{ "id": "ninos", "usBasis": "kids" }],
@@ -299,6 +303,7 @@
     },
     {
       "id": "puma-cl-baby",
+      "pairedWith": "puma-intl-infant",
       "title": "Zapatillas de Bebés 0–4 años (Chile)",
       "segment": "Bebés · Chile (CHL)",
       "categories": [{ "id": "bebes", "usBasis": "kids" }],

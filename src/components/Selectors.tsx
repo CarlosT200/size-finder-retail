@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Star } from 'lucide-react';
-import type { BrandId, CategoryId, SizeRecord, SizeSystem, UsGender } from '../types/size';
+import type { BrandId, CategoryId, SizeSystem, UsGender } from '../types/size';
 import { SIZE_BRANDS, type BrandDef } from '../data/brands';
 import { CATEGORIES } from '../data/categories';
 import { cx, Segmented } from './ui';
@@ -111,19 +111,21 @@ export function CategorySelector({
   );
 }
 
-/** Sistemas con al menos un dato publicado en los registros dados. */
-export function availableSystems(records: SizeRecord[]): Set<SizeSystem> {
-  const s = new Set<SizeSystem>();
-  for (const r of records) {
-    if (r.us) s.add('US');
-    if (r.eur) s.add('EUR');
-    if (r.uk) s.add('UK');
-    if (r.cmLabel != null) s.add('CM');
-    if (r.footLengthCm != null) s.add('FOOT');
-  }
-  return s;
+export { availableSystems } from '../lib/systems';
+
+function TwoLine({ top, bottom }: { top: string; bottom: string }) {
+  return (
+    <span className="flex flex-col items-center leading-none">
+      <span>{top}</span>
+      <span className="mt-0.5 text-[10px] font-bold tracking-wide uppercase">{bottom}</span>
+    </span>
+  );
 }
 
+/**
+ * Selector de sistema. CM etiqueta y CM pie son opciones separadas (nunca se sustituyen entre sí).
+ * Los sistemas sin datos para la marca/categoría quedan deshabilitados; UK y CHL van en una fila secundaria.
+ */
 export function SystemSelector({
   system,
   onSystem,
@@ -139,36 +141,49 @@ export function SystemSelector({
   showUsGender: boolean;
   available?: Set<SizeSystem>;
 }) {
-  const main = system === 'FOOT' ? 'CM' : system;
-  const cmAvailable = !available || available.has('CM') || available.has('FOOT');
+  const has = (s: SizeSystem) => !available || available.has(s);
+  const secondary = (['UK', 'CHL'] as SizeSystem[]).filter((s) => s === 'UK' || has(s));
   return (
     <div className="space-y-2">
       <Segmented<SizeSystem>
         ariaLabel="Sistema de talla"
-        value={main}
-        onChange={(s) => {
-          if (s === 'CM') onSystem(available && !available.has('CM') && available.has('FOOT') ? 'FOOT' : 'CM');
-          else onSystem(s);
-        }}
+        value={system}
+        onChange={onSystem}
         options={[
-          { value: 'US', label: 'US', disabled: available && !available.has('US') },
-          { value: 'EUR', label: 'EUR', disabled: available && !available.has('EUR') },
-          { value: 'CM', label: 'CM', disabled: !cmAvailable },
-          { value: 'UK', label: 'UK', disabled: available && !available.has('UK') },
+          { value: 'US', label: 'US', disabled: !has('US') },
+          { value: 'EUR', label: 'EUR', disabled: !has('EUR') },
+          {
+            value: 'CM',
+            label: <TwoLine top="CM" bottom="etiqueta" />,
+            ariaLabel: 'CM etiqueta',
+            disabled: !has('CM'),
+            title: has('CM') ? 'Talla en cm impresa en la caja o etiqueta' : 'Esta marca no publica CM de etiqueta en esta categoría',
+          },
+          {
+            value: 'FOOT',
+            label: <TwoLine top="CM" bottom="pie" />,
+            ariaLabel: 'CM pie',
+            disabled: !has('FOOT'),
+            title: has('FOOT') ? 'Largo del pie en cm según la tabla oficial' : 'Esta marca no publica largo del pie en esta categoría',
+          },
         ]}
       />
-      {main === 'CM' && (
-        <Segmented<SizeSystem>
-          ariaLabel="Tipo de centímetros"
-          size="sm"
-          value={system}
-          onChange={onSystem}
-          options={[
-            { value: 'CM', label: 'CM de etiqueta (JP)', disabled: available && !available.has('CM') },
-            { value: 'FOOT', label: 'Largo del pie', disabled: available && !available.has('FOOT') },
-          ]}
-        />
-      )}
+      <div className="flex items-center gap-2 px-1" role="radiogroup" aria-label="Otras escalas">
+        <span className="text-xs text-zinc-500 dark:text-zinc-400">Otras escalas:</span>
+        {secondary.map((s) => (
+          <button
+            key={s}
+            type="button"
+            role="radio"
+            aria-checked={system === s}
+            disabled={!has(s)}
+            onClick={() => onSystem(s)}
+            className={cx('chip min-h-9 px-3 text-xs disabled:opacity-35', system === s ? 'chip-on' : 'chip-off')}
+          >
+            {s}
+          </button>
+        ))}
+      </div>
       {showUsGender && system === 'US' && (
         <Segmented<UsGender>
           ariaLabel="US hombre o US mujer"
@@ -182,5 +197,25 @@ export function SystemSelector({
         />
       )}
     </div>
+  );
+}
+
+/** Explicación breve y accesible de las dos medidas en centímetros. */
+export function CmExplainer() {
+  return (
+    <details className="px-1 text-xs text-zinc-500 dark:text-zinc-400">
+      <summary className="min-h-8 cursor-pointer py-1 font-semibold text-zinc-600 select-none dark:text-zinc-300">
+        ¿CM etiqueta o CM pie?
+      </summary>
+      <ul className="mt-1 list-disc space-y-1 pl-5">
+        <li>
+          <strong>CM etiqueta</strong>: el número en cm impreso en la caja o etiqueta (CM/JP). Úsalo para buscar la zapatilla.
+        </li>
+        <li>
+          <strong>CM pie</strong>: el largo del pie según la tabla oficial de la marca. Úsalo si mediste el pie del cliente.
+        </li>
+        <li>No son lo mismo y la app nunca los mezcla. Si la marca no publica uno de los dos, aparece «No verificado».</li>
+      </ul>
+    </details>
   );
 }

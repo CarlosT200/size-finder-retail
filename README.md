@@ -11,7 +11,9 @@ Aplicación web instalable (PWA) para vendedores de zapatillas: convierte tallas
 - **Convertir:** marca → categoría → sistema (US / EUR / CM / UK) → tocar la talla → resultado inmediato (sin botón «calcular»). También acepta texto: `11.5`, `11,5`, `42 2/3`, `12C`, `3.5Y`, `EU 44`, `29,5 cm`, `JP 295`.
 - **Resultado claro:** números grandes (US / EUR / CM), estado de verificación, «CM de etiqueta» vs «largo del pie», aviso «fuera del rango habitual de la tienda», notas y conflictos de la fuente, botón **Copiar** y acceso a la **fuente oficial** (URL, región, fecha, tabla).
 - **Sin redondeos:** si la talla no existe en la tabla se muestra **«Sin equivalencia exacta»** con las tallas oficiales inmediatamente inferior y superior como **alternativas** (no equivalencias). Si la marca publica más de una equivalencia, se muestran todas.
-- **Comparar marcas:** una talla US/EUR/CM/UK en Nike, adidas, PUMA, New Balance y Jordan a la vez.
+- **Búsqueda universal:** elige categoría y sistema (US, EUR, CM etiqueta, CM pie, UK o CHL), toca o escribe una talla y ve al instante la equivalencia exacta de Nike, adidas, PUMA, New Balance y Jordan (filtro por marca opcional). Las tallas fuera del rango de la tienda se ocultan con opción «Ver igual»; si una marca no tiene la talla exacta se muestran alternativas marcadas como tales. Reemplaza al antiguo comparador (`#/comparar` sigue funcionando).
+- **CM etiqueta y CM pie separados:** la talla en cm impresa en la caja/etiqueta (CM/JP) y el largo del pie de la tabla oficial se muestran en casillas distintas y nunca se mezclan.
+- **PUMA Chile e internacional juntos:** una sola tarjeta con EUR (tabla internacional) y CHL (tabla Chile), cada uno con su fuente.
 - **Guías:** todas las tablas oficiales, filtrables por marca y categoría, con búsqueda de talla, US hombre y US mujer, CHL de PUMA Chile, fracciones adidas y fuente de cada tabla.
 - **Código / SKU:** abre la búsqueda exacta en **BOLD** (prefijo de marca + código) o en el sitio oficial. OCR opcional con la cámara (tesseract.js en el dispositivo) con confirmación manual.
 - **Aprender:** preguntas aleatorias (US→EUR, EUR→US, CM→US, CM→EUR, US→CM, mixto), puntaje, racha, historial de progreso y repaso de errores.
@@ -71,9 +73,10 @@ Otros comandos:
 ```
 src/
   components/   UI reutilizable (selectores, grilla de tallas, tarjeta de resultado, navegación…)
-  pages/        Convertir, Comparar, Guías, Código, Aprender, Ajustes
+  pages/        Convertir, Búsqueda universal, Guías, Código, Aprender, Ajustes
   data/         tables/*.json (tablas oficiales), brands.ts, categories.ts, catalog.ts, meta.json
-  lib/          Lógica pura: parse.ts (entrada), convert.ts (conversión exacta), compare.ts, quiz.ts, display.ts
+  lib/          Lógica pura: parse.ts (entrada), convert.ts (conversión exacta), systems.ts (sistemas disponibles),
+                results.ts (agrupación de resultados), compare.ts (búsqueda multimarca), quiz.ts, display.ts
   services/     storage.ts (localStorage/IndexedDB), catalogUpdate.ts, ocr.ts
   hooks/        Enrutado por hash, conexión, instalación
   state/        Estado global (preferencias, catálogo, historial)

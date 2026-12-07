@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BUNDLED_CATALOG, buildRecords } from '../data/catalog';
 import { DEFAULT_RANGES } from '../data/categories';
 import { compareBrands } from '../lib/compare';
-import { copyText, cmDisplay, usPrimary, usSecondary } from '../lib/display';
+import { cmLabelText, copyText, footText, usPrimary, usSecondary } from '../lib/display';
 import { filterRecords, findExact, gridOptions, rangeStatus } from '../lib/convert';
 import { eligibleRecords, nextQuestion, questionFor, questionFromKey, recordMistake, clearMistake, seededRng, EMPTY_QUIZ_STORE, QUIZ_MODES } from '../lib/quiz';
 import { extractCodeCandidates } from '../services/ocr';
@@ -40,16 +40,18 @@ describe('Presentación del resultado', () => {
     expect(text).toContain('NIKE — HOMBRE');
     expect(text).toContain('US: 11.5');
     expect(text).toContain('EUR: 45.5');
-    expect(text).toContain('CM: 29.5');
+    expect(text).toContain('CM etiqueta: 29.5');
+    expect(text).toContain('CM pie: 28.3');
     expect(text).toContain('nike.com');
   });
 
-  it('New Balance: sin CM de etiqueta muestra el largo del pie rotulado como tal', () => {
+  it('New Balance: CM etiqueta queda «No verificado» y el largo del pie va solo en CM pie', () => {
     const [r] = one('new-balance', 'hombres', 'US', 11);
-    const cm = cmDisplay(r);
-    expect(cm.kind).toBe('foot');
-    expect(cm.value).toBe('29');
-    expect(copyText(r)).toContain('CM etiqueta: No verificado · Largo del pie: 29 cm');
+    expect(cmLabelText(r)).toBe('No verificado');
+    expect(footText(r)).toBe('29');
+    const text = copyText(r);
+    expect(text).toContain('CM etiqueta: No verificado');
+    expect(text).toContain('CM pie: 29');
   });
 
   it('Unisex muestra US hombre y US mujer', () => {
