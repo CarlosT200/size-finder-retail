@@ -1,0 +1,25 @@
+# Dependencias y compilación
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.tsbuildinfo
+
+# Vercel / entorno (nunca subir credenciales)
+.vercel/
+.env
+.env.*
+!.env.example
+*.local
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+npm-debug.log*
+
+# Configuración local de Claude Code
+.claude/

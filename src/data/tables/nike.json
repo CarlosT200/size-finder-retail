@@ -1,0 +1,200 @@
+{
+  "brand": "nike",
+  "tables": [
+    {
+      "id": "nike-men",
+      "title": "Calzado hombre",
+      "segment": "Hombre",
+      "categories": [{ "id": "hombres", "usBasis": "men" }],
+      "region": "US (nike.com)",
+      "sourceName": "Nike — Men's Footwear Size Chart",
+      "sourceUrl": "https://www.nike.com/size-fit/mens-footwear",
+      "verifiedAt": "2026-12-06",
+      "status": "verified",
+      "cmLabelMeaning": "Columna «CM / JP»: talla nominal impresa en caja y etiqueta. Nike aclara que es distinta de la longitud del pie.",
+      "footLengthMeaning": "«Foot Length (cm)» (vista Metric) y «Foot Length (in)» (vista Imperial): longitud del pie.",
+      "notes": [
+        "Nike recomienda subir de talla si la medición queda entre dos tallas.",
+        "La columna US - Kids (3.5Y–7Y) se publica solo para las primeras 8 columnas."
+      ],
+      "layout": "columns",
+      "data": {
+        "usMen": ["3.5","4","4.5","5","5.5","6","6.5","7","7.5","8","8.5","9","9.5","10","10.5","11","11.5","12","12.5","13","13.5","14","14.5","15","15.5","16","16.5","17","17.5","18","18.5","19","19.5","20","20.5","21","21.5","22"],
+        "usWomen": ["5","5.5","6","6.5","7","7.5","8","8.5","9","9.5","10","10.5","11","11.5","12","12.5","13","13.5","14","14.5","15","15.5","16","16.5","17","17.5","18","18.5","19","19.5","20","20.5","21","21.5","22","22.5","23","23.5"],
+        "usKids": ["3.5Y","4Y","4.5Y","5Y","5.5Y","6Y","6.5Y","7Y"],
+        "uk": ["3","3.5","4","4.5","5","5.5","6","6","6.5","7","7.5","8","8.5","9","9.5","10","10.5","11","11.5","12","12.5","13","13.5","14","14.5","15","15.5","16","16.5","17","17.5","18","18.5","19","19.5","20","20.5","21"],
+        "cmLabel": ["22.5","23","23.5","23.5","24","24","24.5","25","25.5","26","26.5","27","27.5","28","28.5","29","29.5","30","30.5","31","31.5","32","32.5","33","33.5","34","34.5","35","35.5","36","36.5","37","37.5","38","38.5","39","39.5","40"],
+        "eur": ["35.5","36","36.5","37.5","38","38.5","39","40","40.5","41","42","42.5","43","44","44.5","45","45.5","46","47","47.5","48","48.5","49","49.5","50","50.5","51","51.5","52","52.5","53","53.5","54","54.5","55","55.5","56","56.5"],
+        "footLengthCm": ["21.6","22","22.4","22.9","23.3","23.7","24.1","24.5","25","25.4","25.8","26.2","26.7","27.1","27.5","27.9","28.3","28.8","29.2","29.6","30","30.5","30.9","31.3","31.7","32.2","32.6","33","33.4","33.9","34.3","34.7","35.1","35.5","36","36.4","36.8","37.2"],
+        "footLengthIn": ["8 1/2","8 11/16","8 13/16","9","9 3/16","9 5/16","9 1/2","9 11/16","9 13/16","10","10 3/16","10 5/16","10 1/2","10 11/16","10 13/16","11","11 3/16","11 5/16","11 1/2","11 11/16","11 13/16","12","12 3/16","12 5/16","12 1/2","12 11/16","12 13/16","13","13 3/16","13 5/16","13 1/2","13 11/16","13 13/16","14","14 3/16","14 5/16","14 1/2","14 11/16"]
+      }
+    },
+    {
+      "id": "nike-women",
+      "title": "Calzado mujer",
+      "segment": "Mujer",
+      "categories": [{ "id": "mujeres", "usBasis": "women" }],
+      "region": "US (nike.com)",
+      "sourceName": "Nike — Women's Footwear Size Chart",
+      "sourceUrl": "https://www.nike.com/size-fit/womens-footwear",
+      "verifiedAt": "2026-12-06",
+      "status": "verified",
+      "cmLabelMeaning": "Columna «CM / JP»: talla nominal de etiqueta (distinta de la longitud del pie).",
+      "footLengthMeaning": "«Foot Length (cm)» publicado hasta US mujer 17; desde 17.5 la fuente no publica longitud del pie.",
+      "notes": [
+        "US mujer 3.5 y 4 comparten UK 1.5 y CM 21 según la fuente.",
+        "La longitud del pie de esta tabla difiere de la tabla de hombre para el mismo par US H/US M (ver DATA_SOURCES.md)."
+      ],
+      "layout": "columns",
+      "data": {
+        "usWomen": ["3.5","4","4.5","5","5.5","6","6.5","7","7.5","8","8.5","9","9.5","10","10.5","11","11.5","12","12.5","13","13.5","14","14.5","15","15.5","16","16.5","17","17.5","18","18.5","19","19.5","20","20.5","21","21.5","22","22.5"],
+        "usMen": ["2","2.5","3","3.5","4","4.5","5","5.5","6","6.5","7","7.5","8","8.5","9","9.5","10","10.5","11","11.5","12","12.5","13","13.5","14","14.5","15","15.5","16","16.5","17","17.5","18","18.5","19","19.5","20","20.5","21"],
+        "usKids": ["2Y","2.5Y","3Y","3.5Y","4Y","4.5Y","5Y","5.5Y","6Y","6.5Y","7Y"],
+        "uk": ["1.5","1.5","2","2.5","3","3.5","4","4.5","5","5.5","6","6.5","7","7.5","8","8.5","9","9.5","10","10.5","11","11.5","12","12.5","13","13.5","14","14.5","15","15.5","16","16.5","17","17.5","18","18.5","19","19.5","20"],
+        "cmLabel": ["21","21","21.5","22","22.5","23","23.5","24","24.5","25","25.5","26","26.5","27","27.5","28","28.5","29","29.5","30","30.5","31","31.5","32","32.5","33","33.5","34","34.5","35","35.5","36","36.5","37","37.5","38","38.5","39","39.5"],
+        "eur": ["33.5","34.5","35","35.5","36","36.5","37.5","38","38.5","39","40","40.5","41","42","42.5","43","44","44.5","45","45.5","46","47","47.5","48","48.5","49","50","50.5","51","51.5","52","52.5","53","53.5","54","54.5","55","55.5","56"],
+        "footLengthCm": ["20.8","21.2","21.6","22","22.4","22.9","23.3","23.7","24.1","24.5","25","25.4","25.8","26.2","26.7","27.1","27.5","27.9","28.3","28.8","29.2","29.6","30","30.5","30.9","31.3","31.7","32.2"],
+        "footLengthIn": ["8 3/16","8 5/16","8 1/2","8 11/16","8 13/16","9","9 3/16","9 5/16","9 1/2","9 11/16","9 13/16","10","10 3/16","10 5/16","10 1/2","10 11/16","10 13/16","11","11 3/16","11 5/16","11 1/2","11 11/16","11 13/16","12","12 3/16","12 5/16","12 1/2","12 11/16"]
+      }
+    },
+    {
+      "id": "nike-unisex-men",
+      "title": "Unisex (base hombre)",
+      "segment": "Unisex base hombre",
+      "categories": [{ "id": "unisex", "usBasis": "men" }],
+      "region": "US (nike.com)",
+      "sourceName": "Nike — Unisex Footwear Size Chart (Men's Based)",
+      "sourceUrl": "https://www.nike.com/size-fit/unisex-footwear-mens-based",
+      "verifiedAt": "2026-12-06",
+      "status": "verified",
+      "cmLabelMeaning": "Columna «CM / JP»: talla nominal de etiqueta.",
+      "footLengthMeaning": "«Foot Length (cm)» (vista Metric).",
+      "notes": ["Contenido idéntico a la tabla de hombre en la fecha de consulta."],
+      "layout": "columns",
+      "data": {
+        "usMen": ["3.5","4","4.5","5","5.5","6","6.5","7","7.5","8","8.5","9","9.5","10","10.5","11","11.5","12","12.5","13","13.5","14","14.5","15","15.5","16","16.5","17","17.5","18","18.5","19","19.5","20","20.5","21","21.5","22"],
+        "usWomen": ["5","5.5","6","6.5","7","7.5","8","8.5","9","9.5","10","10.5","11","11.5","12","12.5","13","13.5","14","14.5","15","15.5","16","16.5","17","17.5","18","18.5","19","19.5","20","20.5","21","21.5","22","22.5","23","23.5"],
+        "usKids": ["3.5Y","4Y","4.5Y","5Y","5.5Y","6Y","6.5Y","7Y"],
+        "uk": ["3","3.5","4","4.5","5","5.5","6","6","6.5","7","7.5","8","8.5","9","9.5","10","10.5","11","11.5","12","12.5","13","13.5","14","14.5","15","15.5","16","16.5","17","17.5","18","18.5","19","19.5","20","20.5","21"],
+        "cmLabel": ["22.5","23","23.5","23.5","24","24","24.5","25","25.5","26","26.5","27","27.5","28","28.5","29","29.5","30","30.5","31","31.5","32","32.5","33","33.5","34","34.5","35","35.5","36","36.5","37","37.5","38","38.5","39","39.5","40"],
+        "eur": ["35.5","36","36.5","37.5","38","38.5","39","40","40.5","41","42","42.5","43","44","44.5","45","45.5","46","47","47.5","48","48.5","49","49.5","50","50.5","51","51.5","52","52.5","53","53.5","54","54.5","55","55.5","56","56.5"],
+        "footLengthCm": ["21.6","22","22.4","22.9","23.3","23.7","24.1","24.5","25","25.4","25.8","26.2","26.7","27.1","27.5","27.9","28.3","28.8","29.2","29.6","30","30.5","30.9","31.3","31.7","32.2","32.6","33","33.4","33.9","34.3","34.7","35.1","35.5","36","36.4","36.8","37.2"],
+        "footLengthIn": ["8 1/2","8 11/16","8 13/16","9","9 3/16","9 5/16","9 1/2","9 11/16","9 13/16","10","10 3/16","10 5/16","10 1/2","10 11/16","10 13/16","11","11 3/16","11 5/16","11 1/2","11 11/16","11 13/16","12","12 3/16","12 5/16","12 1/2","12 11/16","12 13/16","13","13 3/16","13 5/16","13 1/2","13 11/16","13 13/16","14","14 3/16","14 5/16","14 1/2","14 11/16"]
+      }
+    },
+    {
+      "id": "nike-unisex-women",
+      "title": "Unisex (base mujer)",
+      "segment": "Unisex base mujer",
+      "categories": [{ "id": "unisex", "usBasis": "women" }],
+      "region": "US (nike.com)",
+      "sourceName": "Nike — Unisex (Women's Based) Footwear Size Chart",
+      "sourceUrl": "https://www.nike.com/size-fit/unisex-footwear-womens-based",
+      "verifiedAt": "2026-12-06",
+      "status": "verified",
+      "cmLabelMeaning": "Columna «CM / JP»: talla nominal de etiqueta.",
+      "footLengthMeaning": "«Foot Length (cm)» publicado hasta US mujer 17.",
+      "notes": ["Para 2.5Y esta tabla publica EU 34.5 / UK 1.5 / CM 21, mientras la tabla Big Kids publica EU 34 / UK 2 / CM 21.5 (conflicto entre tablas Nike)."],
+      "layout": "columns",
+      "data": {
+        "usWomen": ["2.5","3","3.5","4","4.5","5","5.5","6","6.5","7","7.5","8","8.5","9","9.5","10","10.5","11","11.5","12","12.5","13","13.5","14","14.5","15","15.5","16","16.5","17","17.5","18","18.5","19","19.5","20","20.5","21","21.5","22","22.5"],
+        "usMen": ["1","1.5","2","2.5","3","3.5","4","4.5","5","5.5","6","6.5","7","7.5","8","8.5","9","9.5","10","10.5","11","11.5","12","12.5","13","13.5","14","14.5","15","15.5","16","16.5","17","17.5","18","18.5","19","19.5","20","20.5","21"],
+        "usKids": ["1Y","1.5Y","2Y","2.5Y","3Y","3.5Y","4Y","4.5Y","5Y","5.5Y","6Y","6.5Y","7Y"],
+        "uk": ["13.5","1","1.5","1.5","2","2.5","3","3.5","4","4.5","5","5.5","6","6.5","7","7.5","8","8.5","9","9.5","10","10.5","11","11.5","12","12.5","13","13.5","14","14.5","15","15.5","16","16.5","17","17.5","18","18.5","19","19.5","20"],
+        "cmLabel": ["20","20.5","21","21","21.5","22","22.5","23","23.5","24","24.5","25","25.5","26","26.5","27","27.5","28","28.5","29","29.5","30","30.5","31","31.5","32","32.5","33","33.5","34","34.5","35","35.5","36","36.5","37","37.5","38","38.5","39","39.5"],
+        "eur": ["32","33","33.5","34.5","35","35.5","36","36.5","37.5","38","38.5","39","40","40.5","41","42","42.5","43","44","44.5","45","45.5","46","47","47.5","48","48.5","49","50","50.5","51","51.5","52","52.5","53","53.5","54","54.5","55","55.5","56"],
+        "footLengthCm": ["19.9","20.3","20.8","21.2","21.6","22","22.4","22.9","23.3","23.7","24.1","24.5","25","25.4","25.8","26.2","26.7","27.1","27.5","27.9","28.3","28.8","29.2","29.6","30","30.5","30.9","31.3","31.7","32.2"],
+        "footLengthIn": ["7 13/16","8","8 3/16","8 5/16","8 1/2","8 11/16","8 13/16","9","9 3/16","9 5/16","9 1/2","9 11/16","9 13/16","10","10 3/16","10 5/16","10 1/2","10 11/16","10 13/16","11","11 3/16","11 5/16","11 1/2","11 11/16","11 13/16","12","12 3/16","12 5/16","12 1/2","12 11/16"]
+      }
+    },
+    {
+      "id": "nike-big-kids",
+      "title": "Big Kids (1Y–7Y)",
+      "segment": "Big Kids (GS)",
+      "segmentAliases": ["GS"],
+      "categories": [{ "id": "juveniles", "usBasis": "kids" }],
+      "region": "US (nike.com)",
+      "sourceName": "Nike — Kids' Footwear Size Chart · Big Kids",
+      "sourceUrl": "https://www.nike.com/size-fit/kids-footwear",
+      "verifiedAt": "2026-12-06",
+      "status": "verified",
+      "cmLabelMeaning": "Columna «CM / JP»: talla nominal de etiqueta.",
+      "footLengthMeaning": "«Foot Length (cm)» (vista Metric).",
+      "notes": ["Alias GS (Grade School): nomenclatura histórica de Nike para Big Kids; la tabla vigente usa el sufijo Y."],
+      "layout": "columns",
+      "data": {
+        "usKids": ["1Y","1.5Y","2Y","2.5Y","3Y","3.5Y","4Y","4.5Y","5Y","5.5Y","6Y","6.5Y","7Y"],
+        "usMen": ["1","1.5","2","2.5","3","3.5","4","4.5","5","5.5","6","6.5","7"],
+        "usWomen": ["2.5","3","3.5","4","4.5","5","5.5","6","6.5","7","7.5","8","8.5"],
+        "uk": ["13.5","1","1.5","2","2.5","3","3.5","4","4.5","5","5.5","6","6"],
+        "cmLabel": ["20","20.5","21","21.5","22","22.5","23","23.5","23.5","24","24","24.5","25"],
+        "eur": ["32","33","33.5","34","35","35.5","36","36.5","37.5","38","38.5","39","40"],
+        "footLengthCm": ["20.1","20.5","20.9","21.4","21.8","22.2","22.4","22.7","23.2","23.5","23.8","24.3","24.6"],
+        "footLengthIn": ["7 15/16","8 1/16","8 4/16","8 7/16","8 9/16","8 12/16","8 13/16","8 15/16","9 2/16","9 4/16","9 6/16","9 9/16","9 11/16"]
+      }
+    },
+    {
+      "id": "nike-little-kids",
+      "title": "Little Kids (8C–3Y)",
+      "segment": "Little Kids (PS)",
+      "segmentAliases": ["PS"],
+      "categories": [{ "id": "ninos", "usBasis": "kids" }],
+      "region": "US (nike.com)",
+      "sourceName": "Nike — Kids' Footwear Size Chart · Little Kids",
+      "sourceUrl": "https://www.nike.com/size-fit/kids-footwear",
+      "verifiedAt": "2026-12-06",
+      "status": "verified",
+      "cmLabelMeaning": "Columna «CM / JP»: talla nominal de etiqueta.",
+      "footLengthMeaning": "«Foot Length (cm)» (vista Metric). Para 8C–13.5C el valor métrico publicado es igual al CM/JP y no coincide con la vista en pulgadas.",
+      "notes": ["Alias PS (Pre-School): nomenclatura histórica de Nike para Little Kids; la tabla vigente usa los sufijos C e Y."],
+      "layout": "columns",
+      "data": {
+        "usKids": ["8C","9C","10C","10.5C","11C","11.5C","12C","12.5C","13C","13.5C","1Y","1.5Y","2Y","2.5Y","3Y"],
+        "uk": ["7.5","8.5","9.5","10","10.5","11","11.5","12","12.5","13","13.5","1","1.5","2","2.5"],
+        "cmLabel": ["14","15","16","16.5","17","17.5","18","18.5","19","19.5","20","20.5","21","21.5","22"],
+        "eur": ["25","26","27","27.5","28","28.5","29.5","30","31","31.5","32","33","33.5","34","35"],
+        "footLengthCm": ["14","15","16","16.5","17","17.5","18","18.5","19","19.5","20.1","20.5","20.9","21.4","21.8"],
+        "footLengthIn": ["5 15/16","6 4/16","6 9/16","6 12/16","6 15/16","7 1/16","7 4/16","7 7/16","7 9/16","7 12/16","7 15/16","8 1/16","8 4/16","8 7/16","8 9/16"]
+      },
+      "rowOverrides": [
+        { "index": 0, "status": "conflict", "note": "Longitud del pie inconsistente en la fuente: 14 cm (vista Metric) vs 5 15/16 in (≈15,1 cm) en vista Imperial." },
+        { "index": 1, "status": "conflict", "note": "Longitud del pie inconsistente en la fuente: 15 cm (Metric) vs 6 4/16 in (≈15,9 cm)." },
+        { "index": 2, "status": "conflict", "note": "Longitud del pie inconsistente en la fuente: 16 cm (Metric) vs 6 9/16 in (≈16,7 cm)." },
+        { "index": 3, "status": "conflict", "note": "Longitud del pie inconsistente en la fuente: 16.5 cm (Metric) vs 6 12/16 in (≈17,1 cm)." },
+        { "index": 4, "status": "conflict", "note": "Longitud del pie inconsistente en la fuente: 17 cm (Metric) vs 6 15/16 in (≈17,6 cm)." },
+        { "index": 5, "status": "conflict", "note": "Longitud del pie inconsistente en la fuente: 17.5 cm (Metric) vs 7 1/16 in (≈17,9 cm)." },
+        { "index": 6, "status": "conflict", "note": "Longitud del pie inconsistente en la fuente: 18 cm (Metric) vs 7 4/16 in (≈18,4 cm)." },
+        { "index": 7, "status": "conflict", "note": "Longitud del pie inconsistente en la fuente: 18.5 cm (Metric) vs 7 7/16 in (≈18,9 cm)." },
+        { "index": 8, "status": "conflict", "note": "Longitud del pie inconsistente en la fuente: 19 cm (Metric) vs 7 9/16 in (≈19,2 cm)." },
+        { "index": 9, "status": "conflict", "note": "Longitud del pie inconsistente en la fuente: 19.5 cm (Metric) vs 7 12/16 in (≈19,7 cm)." }
+      ]
+    },
+    {
+      "id": "nike-baby-toddler",
+      "title": "Babies & Toddlers (1C–10C)",
+      "segment": "Babies & Toddlers (TD)",
+      "segmentAliases": ["TD"],
+      "categories": [{ "id": "bebes", "usBasis": "kids" }],
+      "region": "US (nike.com)",
+      "sourceName": "Nike — Kids' Footwear Size Chart · Babies & Toddlers",
+      "sourceUrl": "https://www.nike.com/size-fit/kids-footwear",
+      "verifiedAt": "2026-12-06",
+      "status": "verified",
+      "cmLabelMeaning": "Columna «CM / JP»: talla nominal de etiqueta.",
+      "footLengthMeaning": "«Foot Length (cm)» (vista Metric).",
+      "notes": [
+        "Alias TD (Toddler): nomenclatura histórica de Nike; la tabla vigente usa el sufijo C.",
+        "8C, 9C y 10C aparecen también en Little Kids con igual EU y CM/JP pero distinta longitud de pie publicada."
+      ],
+      "layout": "columns",
+      "data": {
+        "usKids": ["1C","2C","3C","4C","5C","6C","7C","8C","9C","10C"],
+        "uk": ["0.5","1.5","2.5","3.5","4.5","5.5","6.5","7.5","8.5","9.5"],
+        "cmLabel": ["7","8","9","10","11","12","13","14","15","16"],
+        "eur": ["16","17","18.5","19.5","21","22","23.5","25","26","27"],
+        "footLengthCm": ["9.1","10","10.8","11.6","12.5","13.3","14.2","15","15.9","16.7"],
+        "footLengthIn": ["3 9/16","3 15/16","4 4/16","4 9/16","4 15/16","5 4/16","5 9/16","5 15/16","6 4/16","6 9/16"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+@import 'tailwindcss';
+
+/* Modo oscuro controlado por clase (preferencia del usuario o del sistema). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Paleta: negro grafito, blanco, acento amarillo, verde de confirmación, gris secundario. */
+  --color-graphite: #18181b;
+  --color-graphite-2: #232327;
+  --color-accent: #facc15;
+  --color-accent-strong: #eab308;
+  --color-ok: #16a34a;
+  --color-ok-soft: #22c55e;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    background-color: #f4f4f5;
+  }
+  html.dark {
+    background-color: #09090b;
+  }
+  body {
+    @apply bg-zinc-100 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+    font-family: var(--font-sans);
+    overscroll-behavior-y: none;
+  }
+  button,
+  [role='button'],
+  a {
+    touch-action: manipulation;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px; /* evita el zoom automático de iOS */
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900;
+  }
+  .chip {
+    @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors select-none;
+  }
+  .chip-off {
+    @apply border-zinc-300 bg-white text-zinc-700 active:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:active:bg-zinc-800;
+  }
+  .chip-on {
+    @apply border-zinc-900 bg-zinc-900 text-white dark:border-accent dark:bg-accent dark:text-zinc-950;
+  }
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors select-none disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply bg-accent text-zinc-950 active:bg-accent-strong;
+  }
+  .btn-dark {
+    @apply bg-zinc-900 text-white active:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:active:bg-zinc-300;
+  }
+  .btn-ghost {
+    @apply border border-zinc-300 bg-white text-zinc-800 active:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:active:bg-zinc-800;
+  }
+  .field {
+    @apply min-h-12 w-full rounded-xl border border-zinc-300 bg-white px-4 text-base text-zinc-900 placeholder:text-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500;
+  }
+  .section-title {
+    @apply px-1 text-xs font-bold tracking-wider text-zinc-500 uppercase dark:text-zinc-400;
+  }
+  .scroll-x {
+    @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1;
+    scrollbar-width: none;
+  }
+  .scroll-x::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-pop {
+  animation: pop-in 0.18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop {
+    animation: none;
+  }
+}

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<rect width="100" height="100" rx="22" fill="#18181b"/>
+<mask id="m"><rect width="100" height="100" fill="#fff"/><circle cx="30" cy="54" r="19" fill="#000"/></mask>
+<g fill="#facc15"><rect x="25" y="20" width="2.4" height="60"/><rect x="27.2" y="20.9" width="8.3" height="2.2"/><rect x="27.2" y="27.4" width="5.3" height="2.2"/><rect x="27.2" y="33.9" width="8.3" height="2.2"/><rect x="27.2" y="40.4" width="5.3" height="2.2"/><rect x="27.2" y="46.9" width="8.3" height="2.2"/><rect x="27.2" y="53.4" width="5.3" height="2.2"/><rect x="27.2" y="59.9" width="8.3" height="2.2"/><rect x="27.2" y="66.4" width="5.3" height="2.2"/><rect x="27.2" y="72.9" width="8.3" height="2.2"/><g mask="url(#m)"><circle cx="58.5" cy="70" r="11.5"/><circle cx="60" cy="33" r="15.5"/><polygon points="69.87,71.7 75.33,35.3 44.54,34.05 47.03,70.78"/></g></g>
+</svg>
