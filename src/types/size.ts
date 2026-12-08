@@ -138,10 +138,15 @@ export interface CatalogFile {
   brands: RawBrandFile[];
 }
 
-/** Rango de trabajo de la tienda, en EUR. */
+/** Rango de trabajo de la tienda. `min`/`max` en EUR. */
 export interface StoreRange {
   min: number | null;
   max: number | null;
+  /**
+   * Mínimo expresado en la talla US de la categoría (en Mujeres, US mujer). Se compara con la talla
+   * US publicada en cada fila oficial, así que respeta la equivalencia exacta de cada marca.
+   */
+  minUs?: number | null;
 }
 
 export type StoreRanges = Record<CategoryId, StoreRange>;

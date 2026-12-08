@@ -171,8 +171,11 @@ describe('Rango de la tienda en tablas sin EUR (PUMA Chile)', () => {
     expect(inRange('nike', 'hombres')).toEqual(['7', '7.5', '8', '8.5', '9', '9.5', '10', '10.5', '11', '11.5', '12']);
   });
 
-  it('PUMA Mujeres usa el rango EUR 40–45 también para la tabla Chile', () => {
-    expect(inRange('puma', 'mujeres')).toEqual(['9', '9.5', '10', '10.5', '11']);
+  it('PUMA Mujeres usa el rango US 5 a EUR 45 también para la tabla Chile (PUMA no publica US 5: parte en 5.5)', () => {
+    expect(inRange('puma', 'mujeres')).toEqual(['5.5', '6', '6.5', '7', '7.5', '8', '8.5', '9', '9.5', '10', '10.5', '11']);
+    const cl = (us: number) => records.find((r) => r.tableId === 'puma-cl-women' && r.us?.value === us)!;
+    expect(rangeStatus(cl(5.5), DEFAULT_RANGES, records)).toBe('in');
+    expect(cl(5.5).eur).toBeNull();
   });
 
   it('la fila Chile se filtra con el EUR internacional de la misma talla US, sin inventarle EUR', () => {

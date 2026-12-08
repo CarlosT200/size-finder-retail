@@ -54,7 +54,7 @@ export default function SettingsPage() {
   const [checking, setChecking] = useState(false);
   const [rangeKey, setRangeKey] = useState(0);
 
-  const setRange = (c: CategoryId, side: 'min' | 'max', v: number | null): boolean => {
+  const setRange = (c: CategoryId, side: 'min' | 'max' | 'minUs', v: number | null): boolean => {
     const cur = prefs.ranges[c];
     const next = { ...cur, [side]: v };
     if (next.min != null && next.max != null && next.min > next.max) {
@@ -103,9 +103,10 @@ export default function SettingsPage() {
         <InstallInstructions />
       </Section>
 
-      <Section title="Rangos habituales de la tienda (EUR)">
+      <Section title="Rangos habituales de la tienda">
         <p className="text-sm text-zinc-600 dark:text-zinc-300">
           Definen qué tallas se muestran primero. Las equivalencias oficiales fuera del rango no se borran: se marcan como «fuera del rango».
+          Valores en EUR, salvo el mínimo de Mujeres, que va en US mujer y se compara con la tabla oficial de cada marca.
         </p>
         <div key={rangeKey} className="space-y-2">
           <div className="grid grid-cols-[1fr_5.5rem_5.5rem] gap-2 px-1 text-xs font-bold text-zinc-500 uppercase">
@@ -113,16 +114,24 @@ export default function SettingsPage() {
             <span className="text-center">Mín.</span>
             <span className="text-center">Máx.</span>
           </div>
-          {CATEGORIES.map((c) => (
-            <div key={c.id} className="grid grid-cols-[1fr_5.5rem_5.5rem] items-center gap-2">
-              <span className="text-sm font-semibold">
-                {c.label}
-                {c.id === 'unisex' && <span className="block text-xs font-normal text-zinc-500">vacío = sin límite</span>}
-              </span>
-              <RangeInput label={`${c.label} mínimo`} value={prefs.ranges[c.id].min} onCommit={(v) => setRange(c.id, 'min', v)} />
-              <RangeInput label={`${c.label} máximo`} value={prefs.ranges[c.id].max} onCommit={(v) => setRange(c.id, 'max', v)} />
-            </div>
-          ))}
+          {CATEGORIES.map((c) => {
+            const usMin = c.minUnit === 'US';
+            return (
+              <div key={c.id} className="grid grid-cols-[1fr_5.5rem_5.5rem] items-center gap-2">
+                <span className="text-sm font-semibold">
+                  {c.label}
+                  {c.id === 'unisex' && <span className="block text-xs font-normal text-zinc-500">vacío = sin límite</span>}
+                  {usMin && <span className="block text-xs font-normal text-zinc-500">mín. US mujer · máx. EUR</span>}
+                </span>
+                <RangeInput
+                  label={usMin ? `${c.label} mínimo (US mujer)` : `${c.label} mínimo`}
+                  value={usMin ? (prefs.ranges[c.id].minUs ?? null) : prefs.ranges[c.id].min}
+                  onCommit={(v) => setRange(c.id, usMin ? 'minUs' : 'min', v)}
+                />
+                <RangeInput label={`${c.label} máximo`} value={prefs.ranges[c.id].max} onCommit={(v) => setRange(c.id, 'max', v)} />
+              </div>
+            );
+          })}
         </div>
         <label className="flex min-h-10 items-center gap-2 text-sm">
           <input

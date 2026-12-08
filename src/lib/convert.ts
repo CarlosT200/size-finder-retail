@@ -242,16 +242,31 @@ function usBounds(pool: SizeRecord[], brand: BrandId, category: CategoryId, rang
 }
 
 /**
- * ¿El registro está dentro del rango de trabajo configurado (EUR) para su categoría?
+ * ¿El registro está dentro del rango de trabajo configurado para su categoría?
  *
- * Si la fila no publica EUR (p. ej. PUMA Chile, que publica la escala CHL) y se entrega `pool`,
- * el rango se decide con el EUR que la misma marca publica para esa talla US en otra tabla oficial
- * de la categoría (p. ej. PUMA internacional). Solo afecta a qué tallas se muestran: nunca se
- * presenta ese EUR como equivalencia de la fila. Sin datos suficientes el resultado es 'unknown'.
+ * `min`/`max` se comparan con el EUR de la fila. Si la fila no publica EUR (p. ej. PUMA Chile, que
+ * publica la escala CHL) y se entrega `pool`, el rango se decide con el EUR que la misma marca
+ * publica para esa talla US en otra tabla oficial de la categoría (p. ej. PUMA internacional).
+ * `minUs` (Mujeres: US 5) se compara con la talla US publicada en la propia fila. Solo afecta a qué
+ * tallas se muestran: nunca se presenta un EUR prestado como equivalencia de la fila. Sin datos
+ * suficientes el resultado es 'unknown'.
  */
 export function rangeStatus(r: SizeRecord, ranges: StoreRanges, pool?: SizeRecord[]): RangeStatus {
   const range = ranges[r.category];
-  if (!range || (range.min == null && range.max == null)) return 'in';
+  if (!range) return 'in';
+  let lowUnknown = false;
+  if (range.minUs != null) {
+    const k = usOrder(r);
+    if (k == null) lowUnknown = true;
+    else if (k < orderKey('US', range.minUs, null, r.category) - SIZE_EPS) return 'out';
+  }
+  const eur = eurRangeStatus(r, { min: range.min, max: range.max }, pool);
+  if (eur === 'out') return 'out';
+  return lowUnknown ? 'unknown' : eur;
+}
+
+function eurRangeStatus(r: SizeRecord, range: RangeDef, pool?: SizeRecord[]): RangeStatus {
+  if (range.min == null && range.max == null) return 'in';
   if (r.eur) return eurPosition(r.eur.value, range) === 'in' ? 'in' : 'out';
   const k = usOrder(r);
   if (!pool || k == null) return 'unknown';

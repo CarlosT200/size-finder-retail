@@ -20,7 +20,9 @@ Aplicación web instalable (PWA) para vendedores de zapatillas: convierte tallas
 - **Ajustes:** tema claro/oscuro/automático, rangos de la tienda por categoría (editables), favoritos, historial, actualización del catálogo, instrucciones de instalación y restaurar valores por defecto.
 - Recuerda la última marca, categoría y sistema; historial de búsquedas recientes.
 
-Categorías y rangos por defecto (EUR, editables): Bebés 21–28 · Niños 28–35 · Juveniles 35.5–40.5 · Hombres 40–46 · Mujeres 40–45 (según modelo) · Unisex sin límite (tabla oficial).
+Categorías y rangos por defecto (EUR, editables): Bebés 21–28 · Niños 28–35 · Juveniles 35.5–40.5 · Hombres 40–46 · Mujeres **desde US 5 (mujer) hasta EUR 45** (según modelo) · Unisex sin límite (tabla oficial).
+
+En Mujeres el mínimo se compara con la talla US publicada en la tabla de cada marca, así que el EUR de partida es el exacto de esa marca: Nike/Jordan US 5–12.5 (EUR 35.5–45), adidas US 5–11.5 (EUR 36–44 2/3), PUMA US 5.5–11 (PUMA no publica US 5 en Mujeres; EUR 35.5–42.5) y New Balance US 5–12.5 (EUR 35–45).
 
 ## Precisión de los datos
 

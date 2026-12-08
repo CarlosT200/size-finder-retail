@@ -140,7 +140,13 @@ export function copyText(r: SizeRecord, paired: SizeRecord[] = []): string {
 
 export function rangeText(category: CategoryId, ranges: StoreRanges): string | null {
   const r = ranges[category];
-  if (!r || (r.min == null && r.max == null)) return null;
+  if (!r) return null;
+  if (r.minUs != null) {
+    const from = `desde US ${formatNumber(r.minUs)}`;
+    const extra = r.min != null ? ` y EUR ${formatNumber(r.min)}` : '';
+    return r.max != null ? `${from}${extra} hasta EUR ${formatNumber(r.max)}` : `${from}${extra}`;
+  }
+  if (r.min == null && r.max == null) return null;
   if (r.min != null && r.max != null) return `EUR ${formatNumber(r.min)}–${formatNumber(r.max)}`;
   if (r.min != null) return `desde EUR ${formatNumber(r.min)}`;
   return `hasta EUR ${formatNumber(r.max as number)}`;

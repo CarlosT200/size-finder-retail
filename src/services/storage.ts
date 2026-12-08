@@ -1,6 +1,6 @@
 import { createStore, del, get, set } from 'idb-keyval';
 import type { BrandId, CategoryId, SizeSystem, StoreRanges, UsGender } from '../types/size';
-import { DEFAULT_RANGES } from '../data/categories';
+import { DEFAULT_RANGES, LEGACY_WOMEN_RANGE } from '../data/categories';
 
 export type ThemePref = 'system' | 'light' | 'dark';
 
@@ -40,10 +40,17 @@ export function loadPreferences(): Preferences {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return structuredClone(DEFAULT_PREFERENCES);
     const parsed = JSON.parse(raw) as Partial<Preferences>;
+    const ranges: StoreRanges = { ...structuredClone(DEFAULT_RANGES), ...(parsed.ranges ?? {}) };
+    // Migración: el rango anterior por defecto de Mujeres (EUR 40–45) pasa al nuevo (US 5 a EUR 45).
+    // Un rango editado por la tienda se respeta.
+    const w = parsed.ranges?.mujeres;
+    if (w && w.minUs === undefined && w.min === LEGACY_WOMEN_RANGE.min && w.max === LEGACY_WOMEN_RANGE.max) {
+      ranges.mujeres = structuredClone(DEFAULT_RANGES.mujeres);
+    }
     return {
       ...structuredClone(DEFAULT_PREFERENCES),
       ...parsed,
-      ranges: { ...DEFAULT_RANGES, ...(parsed.ranges ?? {}) },
+      ranges,
     };
   } catch {
     return structuredClone(DEFAULT_PREFERENCES);

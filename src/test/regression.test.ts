@@ -3,11 +3,12 @@ import type { CatalogFile, CategoryId, KidsSuffix, SizeSystem, UsGender } from '
 import { BUNDLED_CATALOG, buildRecords, validateCatalog } from '../data/catalog';
 import { DEFAULT_RANGES } from '../data/categories';
 import { compareBrands, type BrandComparison } from '../lib/compare';
-import { convert, findExact, kidsSuffixInAdultCategory, rangeStatus } from '../lib/convert';
+import { convert, findExact, gridOptions, kidsSuffixInAdultCategory, rangeStatus } from '../lib/convert';
+import { loadPreferences, PREFS_KEY } from '../services/storage';
 import { parseUserInput } from '../lib/parse';
 import { availableSystems, resolveSystem } from '../lib/systems';
 import { buildResultGroups } from '../lib/results';
-import { cmLabelText, footText, labelText } from '../lib/display';
+import { cmLabelText, footText, labelText, rangeText } from '../lib/display';
 import { extractSizeCandidates } from '../services/ocr';
 import { checkForCatalogUpdate, loadStoredCatalog } from '../services/catalogUpdate';
 
@@ -77,15 +78,88 @@ describe('3. Cambio de categoría y sufijos infantiles', () => {
     expect(u.nike.exact[0].primary.eur?.label).toBe('29.5');
   });
 
-  it('los rangos comerciales por defecto se mantienen', () => {
+  it('los rangos comerciales por defecto se mantienen (Mujeres: desde US 5 hasta EUR 45)', () => {
     expect(DEFAULT_RANGES).toEqual({
       bebes: { min: 21, max: 28 },
       ninos: { min: 28, max: 35 },
       juveniles: { min: 35.5, max: 40.5 },
       hombres: { min: 40, max: 46 },
-      mujeres: { min: 40, max: 45 },
+      mujeres: { min: null, max: 45, minUs: 5 },
       unisex: { min: null, max: null },
     });
+  });
+});
+
+describe('Mujeres desde US 5 (mujer) hasta EUR 45, con la tabla exacta de cada marca', () => {
+  const grid = (brand: string) =>
+    gridOptions(scope(brand, 'mujeres'), { system: 'US', usGender: 'women' }, DEFAULT_RANGES);
+  const inRangeUs = (brand: string) => grid(brand).filter((o) => !o.outOfRange).map((o) => o.label);
+  const halfSteps = (from: number, to: number) =>
+    Array.from({ length: Math.round((to - from) * 2) + 1 }, (_, i) => String(from + i / 2));
+  const row = (brand: string, us: number) => scope(brand, 'mujeres').find((r) => r.us?.value === us && r.eur)!;
+
+  it('Nike y Jordan: US 5 a 12.5 (EUR 35.5 a 45)', () => {
+    for (const b of ['nike', 'jordan']) {
+      expect(inRangeUs(b)).toEqual(halfSteps(5, 12.5));
+      expect(labelText(row(b, 5).eur)).toBe('35.5');
+      expect(labelText(row(b, 12.5).eur)).toBe('45');
+    }
+  });
+
+  it('adidas: US 5 a 11.5 (EUR 36 a 44 2/3); US 12 = EUR 45 1/3 queda fuera', () => {
+    expect(inRangeUs('adidas')).toEqual(halfSteps(5, 11.5));
+    expect(labelText(row('adidas', 5).eur)).toBe('36');
+    expect(labelText(row('adidas', 11.5).eur)).toBe('44 2/3');
+    expect(rangeStatus(row('adidas', 12), DEFAULT_RANGES, records)).toBe('out');
+  });
+
+  it('PUMA: no publica US 5 en Mujeres, parte en US 5.5 (EUR 35.5) hasta US 11', () => {
+    expect(inRangeUs('puma')).toEqual(halfSteps(5.5, 11));
+    expect(grid('puma').some((o) => o.value === 5)).toBe(false);
+    expect(labelText(row('puma', 5.5).eur)).toBe('35.5');
+  });
+
+  it('New Balance: US 5 a 12.5 (EUR 35 a 45)', () => {
+    expect(inRangeUs('new-balance')).toEqual(halfSteps(5, 12.5));
+    expect(labelText(row('new-balance', 5).eur)).toBe('35');
+    expect(labelText(row('new-balance', 12.5).eur)).toBe('45');
+  });
+
+  it('las tallas bajo US 5 siguen publicadas pero fuera del rango (no se borran)', () => {
+    for (const b of ['nike', 'new-balance']) {
+      const low = grid(b).filter((o) => o.value < 5);
+      expect(low.length).toBeGreaterThan(0);
+      expect(low.every((o) => o.outOfRange)).toBe(true);
+    }
+  });
+
+  it('el mínimo US no cambia Hombres ni el resto de categorías', () => {
+    expect(rangeStatus(row('nike', 5), { ...DEFAULT_RANGES, mujeres: { min: 40, max: 45 } }, records)).toBe('out');
+    const men = scope('nike', 'hombres').find((r) => r.us?.value === 6.5)!; // EUR 39.5
+    expect(rangeStatus(men, DEFAULT_RANGES, records)).toBe('out');
+  });
+
+  it('búsqueda por EUR en Mujeres: EUR 36 queda dentro del rango en todas las marcas que lo publican', () => {
+    const u = universal('mujeres', 'EUR', 36);
+    for (const b of ['nike', 'adidas', 'puma', 'new-balance']) {
+      expect(u[b].exact.length).toBeGreaterThan(0);
+      for (const g of u[b].exact) expect(rangeStatus(g.primary, DEFAULT_RANGES, records)).toBe('in');
+    }
+    expect(usOf(u.nike)).toEqual(['5.5']);
+    expect(usOf(u.adidas)).toEqual(['5']);
+    expect(usOf(u.puma)).toEqual(['6']);
+    expect(usOf(u['new-balance'])).toEqual(['5.5']);
+  });
+
+  it('texto del rango y migración del rango guardado anterior (EUR 40–45)', () => {
+    expect(rangeText('mujeres', DEFAULT_RANGES)).toBe('desde US 5 hasta EUR 45');
+    expect(rangeText('hombres', DEFAULT_RANGES)).toBe('EUR 40–46');
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ brand: 'puma', ranges: { ...DEFAULT_RANGES, mujeres: { min: 40, max: 45 } } }));
+    expect(loadPreferences().ranges.mujeres).toEqual({ min: null, max: 45, minUs: 5 });
+    // Un rango editado por la tienda se respeta.
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ ranges: { mujeres: { min: 39, max: 45 } } }));
+    expect(loadPreferences().ranges.mujeres).toEqual({ min: 39, max: 45 });
+    localStorage.removeItem(PREFS_KEY);
   });
 });
 

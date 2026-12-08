@@ -163,3 +163,16 @@ Las capturas 07 y 08 son de la misma prueba antes y después de corregir el resu
 4. **OCR de tallas:** probado con texto de ejemplo en pruebas automáticas; falta probarlo con fotos reales de etiquetas.
 5. **Dependencias:** 4 vulnerabilidades moderadas en dependencias de desarrollo (no afectan la app publicada); revisar con `npm audit` en una etapa aparte.
 6. **Espacio en pantalla:** a 360 px, la fila «Otras escalas» y la explicación de CM bajan la cuadrícula del conversor unos 60 px. Si molesta en la práctica, la explicación puede ir dentro del ícono de ayuda.
+
+## 11. Actualización posterior: Mujeres desde US 5
+
+A pedido de la tienda, el rango por defecto de **Mujeres** pasa de EUR 40–45 a **desde US 5 (mujer) hasta EUR 45**. El mínimo se compara con la talla US publicada en la tabla oficial de cada marca, sin convertir ni redondear:
+
+| Marca | Tallas US mujer dentro del rango | EUR oficial |
+|---|---|---|
+| Nike / Jordan | 5 a 12.5 | 35.5 a 45 |
+| adidas | 5 a 11.5 | 36 a 44 2/3 (US 12 = 45 1/3 queda fuera) |
+| PUMA | 5.5 a 11 (PUMA no publica US 5 en Mujeres) | 35.5 a 42.5 · tabla Chile CHL 35 a 41 |
+| New Balance | 5 a 12.5 | 35 a 45 |
+
+No se agregaron ni cambiaron valores de las tablas: las tallas ya estaban publicadas y antes quedaban marcadas «fuera del rango». Las tallas bajo US 5 (Nike 3.5–4.5, New Balance 3–4.5) siguen disponibles como «fuera del rango». Las preferencias guardadas con el rango anterior (EUR 40–45) se migran solas; un rango editado a mano en Ajustes se respeta. En Ajustes, el mínimo de Mujeres se edita en US mujer.
